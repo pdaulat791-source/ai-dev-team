@@ -1,5 +1,6 @@
 ﻿import io
 import os
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -11,7 +12,6 @@ from dotenv import load_dotenv
 # अपने प्रोजेक्ट के एजेंट्स को इम्पोर्ट करो
 from agents.coder import write_or_fix_project
 
-# अगर तुम्हारे पास architect एजेंट अलग फ़ाइल में है तो यह लाइन अपने हिसाब से रख सकते हो
 try:
     from agents.architect import create_plan
 except ImportError:
@@ -80,7 +80,9 @@ def create_zip_bytes(files_dict: dict) -> bytes:
 
 
 def save_files_to_workspace(files_dict: dict, workspace_dir: Path):
-    """फ़ाइलों को workspace/ फ़ोल्डर में सेव करता है।"""
+    """पुराने workspace को साफ़ करके सिर्फ़ नए प्रोजेक्ट की फ़ाइलें सेव करता है।"""
+    if workspace_dir.exists():
+        shutil.rmtree(workspace_dir)
     workspace_dir.mkdir(parents=True, exist_ok=True)
     for rel_path, content in files_dict.items():
         full_path = workspace_dir / rel_path
@@ -89,11 +91,15 @@ def save_files_to_workspace(files_dict: dict, workspace_dir: Path):
 
 
 def run_pytest(workspace_dir: Path):
-    """workspace/ में pytest चलाकर रिजल्ट रिटर्न करता है।"""
+    """workspace/ के अंदर जाकर pytest चलाता है ताकि ImportError न आए।"""
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(workspace_dir.resolve())
     result = subprocess.run(
-        [sys.executable, "-m", "pytest", str(workspace_dir), "-v"],
+        [sys.executable, "-m", "pytest", "-v"],
+        cwd=str(workspace_dir.resolve()),
         capture_output=True,
         text=True,
+        env=env,
     )
     return result.returncode == 0, result.stdout + "\n" + result.stderr
 
@@ -166,6 +172,9 @@ with st.sidebar:
 
     st.divider()
     if st.button("🗑️ Clear Workspace & History", use_container_width=True):
+        workspace_dir = Path("workspace")
+        if workspace_dir.exists():
+            shutil.rmtree(workspace_dir)
         st.session_state.generated_files = {}
         st.session_state.logs = []
         st.session_state.test_passed = None
@@ -178,13 +187,13 @@ st.markdown(
     unsafe_allow_html=True,
 )
 st.markdown(
-    '<div class="sub-title">Architect → Coder/Debugger → Tester • Automated Multi-File Generation & Self-Healing</div>',
+    '<div class="sub-title">Architect → Coder/Debugger → Tester • Multilingual & Self-Healing</div>',
     unsafe_allow_html=True,
 )
 
 # ==================== INPUT SECTION ====================
 task = st.text_area(
-    "📝 Apna multi-file coding task likho:",
+    "📝 Apna multi-file coding task likho (Hindi, Hinglish, English, Japanese आदि):",
     value=st.session_state.task_input,
     height=130,
     placeholder="Example: Create a multi-file todo app with todo.py and test_todo.py...",
@@ -228,7 +237,7 @@ if run_clicked:
             st.write("🧠 **[Architect Agent]** Planning multi-file architecture...")
             if create_plan:
                 try:
-                    plan = create_plan(client, task)
+                    plan = create_plan(client, task, model_name=model_name)
                 except Exception:
                     plan = "Create clean modular source files and pytest unit tests."
             else:
@@ -297,7 +306,6 @@ if run_clicked:
 if st.session_state.generated_files or st.session_state.logs:
     st.divider()
 
-    # Summary Metrics
     m1, m2, m3 = st.columns(3)
     m1.metric("📄 Files Generated", len(st.session_state.generated_files))
     status_label = (
