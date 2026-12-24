@@ -3,19 +3,53 @@ import re
 from typing import Any, Dict, Optional
 
 
+def _fallback_extract_files(raw: str) -> Dict[str, str]:
+    """अगर LLM JSON के बजाय सीधे Markdown में कोड दे दे, तो उसे अपने आप फ़ाइलों में बदलता है।"""
+    files: Dict[str, str] = {}
+    # Match patterns like: **file.py**\n```python\n...\n``` or ### file.py\n```...\n```
+    pattern = re.compile(
+        r"(?:###+|\*\*|`|File:\s*)([a-zA-Z0-9_./-]+\.(?:py|md|txt))(?:\*\*|`|:)?\s*\n+```[a-zA-Z]*\n([\s\S]*?)```",
+        re.IGNORECASE,
+    )
+    for match in pattern.finditer(raw):
+        fname = match.group(1).strip().lstrip("./")
+        content = match.group(2).strip()
+        if fname and content:
+            files[fname] = content
+
+    if files:
+        return files
+
+    # Last resort: grab python code blocks
+    py_blocks = re.findall(r"```python\s*\n([\s\S]*?)```", raw, re.IGNORECASE)
+    if len(py_blocks) >= 2:
+        files["main.py"] = py_blocks[0].strip()
+        files["test_main.py"] = py_blocks[1].strip()
+    elif len(py_blocks) == 1:
+        files["main.py"] = py_blocks[0].strip()
+
+    return files
+
+
 def parse_json_response(raw: str) -> Dict[str, Any]:
     if not raw or not raw.strip():
         raise ValueError("LLM से खाली जवाब मिला।")
 
     text = raw.strip()
 
-    # 1. Remove markdown code fences if present
+    # 1. Remove outer markdown code fences if present
     fence_match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", text, re.IGNORECASE)
     if fence_match:
-        text = fence_match.group(1).strip()
+        candidate_text = fence_match.group(1).strip()
+    else:
+        candidate_text = text
 
-    # 2. Try direct parse with strict=False (allows raw newlines inside strings)
-    for candidate in (text, text[text.find("{") : text.rfind("}") + 1] if "{" in text and "}" in text else ""):
+    # 2. Try JSON parsing
+    candidates = [candidate_text]
+    if "{" in text and "}" in text:
+        candidates.append(text[text.find("{") : text.rfind("}") + 1])
+
+    for candidate in candidates:
         if not candidate:
             continue
         try:
@@ -24,7 +58,6 @@ def parse_json_response(raw: str) -> Dict[str, Any]:
                 return data
         except json.JSONDecodeError:
             pass
-        # Remove trailing commas before } or ]
         cleaned = re.sub(r",\s*([}\]])", r"\1", candidate)
         try:
             data = json.loads(cleaned, strict=False)
@@ -33,7 +66,14 @@ def parse_json_response(raw: str) -> Dict[str, Any]:
         except json.JSONDecodeError:
             pass
 
-    raise json.JSONDecodeError("जवाब में वैध JSON नहीं मिला।", text, 0)
+    # 3. Fallback: Extract files directly from markdown blocks
+    extracted = _fallback_extract_files(text)
+    if extracted:
+        return {"files": extracted, "summary": "Code extracted successfully."}
+
+    # Debug preview so we know exactly what LLM sent
+    preview = text[:200].replace("\n", " ")
+    raise json.JSONDecodeError(f"जवाब में वैध JSON नहीं मिला। Raw preview: {preview}", text, 0)
 
 
 def _extract_response_text(response: Any) -> str:
@@ -64,12 +104,12 @@ def build_coder_prompt(
 
     return f"""You are a Multilingual Senior Principal Python Software Engineer.
 CRITICAL RULES:
-1. The user task may be in ANY language (Hindi, Hinglish, English, Japanese, etc.). Understand the exact intent accurately.
-2. Write the "summary" field AND the "README.md" content in the EXACT SAME language the user used.
-3. Write ALL Python filenames, variable/function/class names, and code in clean, standard English following PEP 8.
-4. ALWAYS include a clean "README.md" file explaining what the project does, its files, and how to run pytest -v.
-5. If EXISTING FILES are provided, preserve working features and cleanly modify/extend them.
-6. Properly escape all newlines (\\n) and double quotes (\\") inside JSON string values.
+1. The user task may be in ANY language (Hindi, Hinglish, English, Japanese, etc.).
+2. Write "summary" and "README.md" in the EXACT SAME language the user used.
+3. Write ALL Python filenames, variable/function/class names, and code in clean English following PEP 8.
+4. ALWAYS include a clean "README.md" file explaining the project and how to run pytest -v.
+5. If EXISTING FILES are provided, preserve working features and extend/fix them.
+6. Return ONLY a single valid JSON object.
 
 ### USER TASK:
 {task}
@@ -80,8 +120,7 @@ CRITICAL RULES:
 ### EXISTING FILES:
 {files_context}
 {error_section}
-### STRICT OUTPUT FORMAT:
-Return ONLY a single valid JSON object (no markdown fences, no extra text before or after):
+### OUTPUT FORMAT:
 {{
   "files": {{
     "example.py": "full python code",
@@ -141,8 +180,8 @@ def write_or_fix_project(
             last_error = e
             if attempt < max_json_retries:
                 prompt += (
-                    f"\n\nRETRY: Previous output was not valid JSON ({e}). "
-                    "Return ONLY a single valid JSON object with properly escaped newlines and quotes."
+                    f"\n\nRETRY: Previous output failed ({e}). "
+                    "Return ONLY a single valid JSON object with the 'files' key."
                 )
 
     raise RuntimeError(f"Coder Agent failed after retries: {last_error}")
