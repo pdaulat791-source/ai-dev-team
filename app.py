@@ -27,28 +27,157 @@ load_dotenv()
 # ==================== PAGE CONFIG ====================
 st.set_page_config(
     page_title="Multi-Agent AI Software Engineer Pro",
-    page_icon="🤖",
+    page_icon="⚡",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# ==================== CUSTOM STYLING ====================
+# ==================== LUXURY DARK SAAS STYLING ====================
 st.markdown(
     """
     <style>
+        /* Main App Background */
+        .stApp {
+            background: radial-gradient(circle at 15% 10%, #141824 0%, #090b10 45%, #050608 100%);
+            color: #e5e7eb;
+        }
+
+        /* Sidebar Luxury Styling */
+        section[data-testid="stSidebar"] {
+            background: #0b0d13;
+            border-right: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        /* Hide default header clutter slightly */
+        header[data-testid="stHeader"] {
+            background: transparent;
+        }
+
+        /* Hero Badge & Title */
+        .hero-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #d4af37;
+            background: rgba(212, 175, 55, 0.08);
+            border: 1px solid rgba(212, 175, 55, 0.25);
+            border-radius: 999px;
+            margin-bottom: 12px;
+        }
         .main-title {
-            font-size: 2.2rem;
-            font-weight: 800;
-            margin-bottom: 0.2rem;
+            font-size: 2.35rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: linear-gradient(90deg, #ffffff 0%, #d4d4d8 60%, #d4af37 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.35rem;
+            line-height: 1.2;
         }
         .sub-title {
-            color: #6b7280;
-            font-size: 1rem;
-            margin-bottom: 1.5rem;
+            color: #9ca3af;
+            font-size: 0.98rem;
+            margin-bottom: 1.8rem;
+            font-weight: 400;
         }
-        .stButton>button {
+
+        /* Glass Metric Cards */
+        div[data-testid="stMetric"] {
+            background: rgba(17, 21, 30, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 14px;
+            padding: 16px 20px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(10px);
+        }
+        div[data-testid="stMetricLabel"] {
+            color: #9ca3af !important;
+            font-size: 0.82rem !important;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+        div[data-testid="stMetricValue"] {
+            color: #f9fafb !important;
+            font-weight: 700 !important;
+        }
+
+        /* Text Areas & Inputs */
+        .stTextArea textarea, .stTextInput input {
+            background-color: #0e1118 !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            border-radius: 12px !important;
+            color: #f3f4f6 !important;
+            font-size: 0.95rem !important;
+        }
+        .stTextArea textarea:focus, .stTextInput input:focus {
+            border-color: #d4af37 !important;
+            box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.35) !important;
+        }
+
+        /* Primary Luxury Button */
+        .stButton > button[kind="primary"] {
+            background: linear-gradient(135deg, #d4af37 0%, #b58f24 100%) !important;
+            color: #090b10 !important;
+            border: none !important;
+            border-radius: 10px !important;
+            font-weight: 700 !important;
+            letter-spacing: 0.02em;
+            padding: 0.65rem 1.2rem !important;
+            box-shadow: 0 6px 20px rgba(212, 175, 55, 0.25);
+            transition: all 0.2s ease;
+        }
+        .stButton > button[kind="primary"]:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 26px rgba(212, 175, 55, 0.38);
+        }
+
+        /* Secondary & Download Buttons */
+        .stButton > button:not([kind="primary"]), .stDownloadButton > button {
+            background: rgba(255, 255, 255, 0.04) !important;
+            color: #e5e7eb !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            border-radius: 10px !important;
+            font-weight: 500 !important;
+            transition: all 0.2s ease;
+        }
+        .stButton > button:not([kind="primary"]):hover, .stDownloadButton > button:hover {
+            border-color: rgba(212, 175, 55, 0.45) !important;
+            color: #ffffff !important;
+        }
+
+        /* Tabs Styling */
+        .stTabs [data-baseweb="tab-list"] {
+            gap: 8px;
+            background: rgba(17, 21, 30, 0.55);
+            padding: 6px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .stTabs [data-baseweb="tab"] {
             border-radius: 8px;
-            font-weight: 600;
+            padding: 8px 16px;
+            color: #9ca3af;
+            font-weight: 500;
+        }
+        .stTabs [aria-selected="true"] {
+            background: rgba(212, 175, 55, 0.14) !important;
+            color: #f3e2a9 !important;
+        }
+
+        /* Expanders */
+        .streamlit-expanderHeader {
+            background: rgba(17, 21, 30, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 10px;
+            color: #f3f4f6;
+        }
+
+        /* Divider */
+        hr {
+            border-color: rgba(255, 255, 255, 0.06) !important;
         }
     </style>
     """,
@@ -113,14 +242,12 @@ def run_pipeline(
     auto_run_tests: bool,
     base_files: dict,
 ):
-    """नए प्रोजेक्ट, फॉलो-अप एडिट और अपलोडेड फ़ाइल — तीनों के लिए साझा इंजन।"""
     workspace_dir = Path("workspace")
     st.session_state.logs = []
     progress = st.progress(0, text="AI Dev Team शुरू हो रही है...")
     status_box = st.status("⚙️ Multi-Agent Workflow चल रहा है...", expanded=True)
 
     with status_box:
-        # Step 1: Architect
         st.write("🧠 **[Architect Agent]** Planning multi-file architecture...")
         if create_plan and not base_files:
             try:
@@ -132,7 +259,6 @@ def run_pipeline(
         st.session_state.logs.append(f"Architect Plan: {plan}")
         progress.progress(15, text="Architecture तैयार हो गया...")
 
-        # Step 2: Coder + Tester Loop
         files_dict = dict(base_files)
         error_log = ""
         passed = False
@@ -178,7 +304,6 @@ def run_pipeline(
                 st.session_state.logs.append(f"Attempt {attempt}: Tests FAILED. Retrying...")
                 error_log = test_output
 
-        # Step 3: Reviewer Agent (4th Agent)
         review_data = None
         if review_code and files_dict:
             st.write("🔒 **[Reviewer Agent]** Auditing code quality & security...")
@@ -190,7 +315,6 @@ def run_pipeline(
 
         st.session_state.test_passed = passed
 
-        # Step 4: Save to Project History
         if files_dict:
             st.session_state.project_history.insert(
                 0,
@@ -230,32 +354,30 @@ if "project_history" not in st.session_state:
 
 # ==================== SIDEBAR ====================
 with st.sidebar:
-    st.header("⚙️ Control Panel")
+    st.markdown("### ⚡ Control Panel")
 
     api_key = get_api_key()
     if api_key and api_key != "test":
-        st.success("✅ GEMINI_API_KEY Connected")
+        st.success("● GEMINI_API_KEY Connected")
     else:
-        st.warning("⚠️ Valid API Key not found")
+        st.warning("API Key Not Found")
         api_key = st.text_input("Enter Gemini API Key", type="password")
 
     st.divider()
-    model_name = st.selectbox("🧠 AI Model", ["gemini-2.5-flash", "gemini-2.5-pro"], index=0)
-    max_retries = st.slider("🔁 Max Self-Debug Retries", 1, 5, 3)
-    auto_run_tests = st.toggle("🧪 Auto-Run Pytest", value=True)
+    model_name = st.selectbox("AI Model", ["gemini-2.5-flash", "gemini-2.5-pro"], index=0)
+    max_retries = st.slider("Max Self-Debug Retries", 1, 5, 3)
+    auto_run_tests = st.toggle("Auto-Run Pytest Suite", value=True)
 
-    # Feature 4: Upload Existing File
     st.divider()
-    st.subheader("📂 Upload Existing File")
+    st.markdown("##### 📂 Upload Existing File")
     uploaded_files = st.file_uploader(
-        "अपनी पुरानी .py फ़ाइल अपलोड करके बग फिक्स/टेस्ट करवाओ:",
+        "पुरानी .py / .txt / .md फ़ाइल अपलोड करें:",
         type=["py", "txt", "md"],
         accept_multiple_files=True,
     )
 
-    # Quick Templates
     st.divider()
-    st.subheader("⚡ Quick Task Templates")
+    st.markdown("##### ⚡ Quick Templates")
     templates = {
         "💰 Expense Tracker": (
             "Create a multi-file Python Expense Tracker module with tracker.py "
@@ -274,10 +396,9 @@ with st.sidebar:
         if st.button(label, use_container_width=True):
             st.session_state.task_input = prompt_text
 
-    # Feature 5: Project History in Sidebar
     if st.session_state.project_history:
         st.divider()
-        st.subheader("📜 Project History")
+        st.markdown("##### 📜 Project History")
         for idx, item in enumerate(st.session_state.project_history):
             icon = "✅" if item["passed"] else "❌"
             with st.expander(f"{icon} {item['title']} ({item['time']})"):
@@ -292,7 +413,7 @@ with st.sidebar:
                 )
 
     st.divider()
-    if st.button("🗑️ Clear Workspace & History", use_container_width=True):
+    if st.button("🗑️ Clear Workspace", use_container_width=True):
         if Path("workspace").exists():
             shutil.rmtree(Path("workspace"))
         st.session_state.generated_files = {}
@@ -304,30 +425,31 @@ with st.sidebar:
         st.rerun()
 
 # ==================== MAIN HEADER ====================
+st.markdown('<div class="hero-badge">Enterprise Multi-Agent Suite • Pro</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="main-title">🤖 Multi-Agent AI Software Engineer & Debugger Pro</div>',
+    '<div class="main-title">AI Software Engineer & Debugger</div>',
     unsafe_allow_html=True,
 )
 st.markdown(
-    '<div class="sub-title">Architect → Coder → Tester → Security Reviewer • Multilingual • Follow-Up Editing</div>',
+    '<div class="sub-title">Architect → Coder → Tester → Security Reviewer &nbsp;•&nbsp; Multilingual &nbsp;•&nbsp; Follow-Up Editing</div>',
     unsafe_allow_html=True,
 )
 
 # ==================== INPUT SECTION ====================
 task = st.text_area(
-    "📝 Apna coding task likho (Hindi, Hinglish, English, Japanese आदि):",
+    "Apna coding task likho (Hindi, Hinglish, English, Japanese आदि):",
     value=st.session_state.task_input,
-    height=120,
+    height=125,
     placeholder="Example: Create a student marks calculator with pytest tests...",
 )
 
-col_run, col_zip = st.columns([2, 1])
+col_run, col_zip = st.columns([2.2, 1])
 with col_run:
     run_clicked = st.button("🚀 Build & Test Project", type="primary", use_container_width=True)
 with col_zip:
     if st.session_state.generated_files:
         st.download_button(
-            label="📦 Download All (.ZIP)",
+            label="📦 Download Project (.ZIP)",
             data=create_zip_bytes(st.session_state.generated_files),
             file_name="ai_generated_project.zip",
             mime="application/zip",
@@ -351,24 +473,22 @@ if run_clicked:
 if st.session_state.generated_files or st.session_state.logs:
     st.divider()
 
-    # Metrics Row
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("📄 Files Generated", len(st.session_state.generated_files))
+    m1.metric("Files Generated", len(st.session_state.generated_files))
     status_label = (
         "✅ Passed"
         if st.session_state.test_passed is True
         else ("❌ Failed" if st.session_state.test_passed is False else "—")
     )
-    m2.metric("🧪 Test Status", status_label)
+    m2.metric("Test Status", status_label)
     score_val = (
         f"{st.session_state.review_data.get('score', '—')}/100 ({st.session_state.review_data.get('grade', '')})"
         if st.session_state.review_data
         else "—"
     )
-    m3.metric("🔒 Quality Score", score_val)
-    m4.metric("🧠 Active Model", model_name)
+    m3.metric("Quality Score", score_val)
+    m4.metric("Active Model", model_name)
 
-    # Feature 1: Interactive Follow-Up Editing Box
     st.markdown("#### 💬 Refine / Add Feature (मौजूदा कोड में नया बदलाव जोड़ें)")
     followup_col1, followup_col2 = st.columns([4, 1])
     with followup_col1:
@@ -396,7 +516,6 @@ if st.session_state.generated_files or st.session_state.logs:
                 st.session_state.generated_files,
             )
 
-    # Tabs
     tab_code, tab_readme, tab_review, tab_tests, tab_logs = st.tabs(
         ["💻 Generated Code", "📝 README.md", "🔒 Quality Review", "🧪 Test Output", "📋 Agent Logs"]
     )
@@ -431,20 +550,4 @@ if st.session_state.generated_files or st.session_state.logs:
             with col_s:
                 st.markdown("**✅ Strengths**")
                 for s in rd.get("strengths", []):
-                    st.write(f"- {s}")
-            with col_i:
-                st.markdown("**💡 Suggested Improvements**")
-                for imp in rd.get("improvements", []):
-                    st.write(f"- {imp}")
-        else:
-            st.info("अभी तक कोई क्वालिटी रिव्यू उपलब्ध नहीं है।")
-
-    with tab_tests:
-        if st.session_state.last_test_output:
-            st.code(st.session_state.last_test_output, language="bash")
-        else:
-            st.info("अभी तक कोई टेस्ट आउटपुट नहीं है।")
-
-    with tab_logs:
-        for line in st.session_state.logs:
-            st.write(f"• {line}")
+                    st.write(f"-
