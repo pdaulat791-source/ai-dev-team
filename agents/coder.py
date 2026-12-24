@@ -6,29 +6,33 @@ from typing import Any, Dict, Optional
 def parse_json_response(raw: str) -> Dict[str, Any]:
     if not raw or not raw.strip():
         raise ValueError("LLM से खाली जवाब मिला।")
+
     text = raw.strip()
+
+    # 1. Remove markdown code fences if present
     fence_match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", text, re.IGNORECASE)
     if fence_match:
         text = fence_match.group(1).strip()
-    try:
-        data = json.loads(text)
-        if isinstance(data, dict):
-            return data
-    except json.JSONDecodeError:
-        pass
-    start = text.find("{")
-    end = text.rfind("}")
-    if start != -1 and end != -1 and end > start:
-        candidate = text[start : end + 1]
+
+    # 2. Try direct parse with strict=False (allows raw newlines inside strings)
+    for candidate in (text, text[text.find("{") : text.rfind("}") + 1] if "{" in text and "}" in text else ""):
+        if not candidate:
+            continue
         try:
-            data = json.loads(candidate)
+            data = json.loads(candidate, strict=False)
             if isinstance(data, dict):
                 return data
         except json.JSONDecodeError:
-            cleaned = re.sub(r",\s*([}\]])", r"\1", candidate)
-            data = json.loads(cleaned)
+            pass
+        # Remove trailing commas before } or ]
+        cleaned = re.sub(r",\s*([}\]])", r"\1", candidate)
+        try:
+            data = json.loads(cleaned, strict=False)
             if isinstance(data, dict):
                 return data
+        except json.JSONDecodeError:
+            pass
+
     raise json.JSONDecodeError("जवाब में वैध JSON नहीं मिला।", text, 0)
 
 
@@ -63,9 +67,9 @@ CRITICAL RULES:
 1. The user task may be in ANY language (Hindi, Hinglish, English, Japanese, etc.). Understand the exact intent accurately.
 2. Write the "summary" field AND the "README.md" content in the EXACT SAME language the user used.
 3. Write ALL Python filenames, variable/function/class names, and code in clean, standard English following PEP 8.
-4. ALWAYS include a clean "README.md" file explaining what the project does, its files, and how to run `pytest -v`.
-5. If EXISTING FILES are provided for a follow-up request or uploaded file fix, preserve working features and cleanly modify/extend them instead of throwing them away.
-6. Write BEST-IN-CLASS, production-grade code with full type hints, docstrings, explicit error handling, and runnable pytest unit tests.
+4. ALWAYS include a clean "README.md" file explaining what the project does, its files, and how to run pytest -v.
+5. If EXISTING FILES are provided, preserve working features and cleanly modify/extend them.
+6. Properly escape all newlines (\\n) and double quotes (\\") inside JSON string values.
 
 ### USER TASK:
 {task}
@@ -76,16 +80,15 @@ CRITICAL RULES:
 ### EXISTING FILES:
 {files_context}
 {error_section}
-### STRICT OUTPUT FORMAT (CRITICAL):
-Return ONLY a valid JSON object — NO markdown fences, NO commentary outside JSON.
-Schema:
+### STRICT OUTPUT FORMAT:
+Return ONLY a single valid JSON object (no markdown fences, no extra text before or after):
 {{
   "files": {{
-    "example.py": "full python code as string",
-    "test_example.py": "full pytest-compatible test code as string",
-    "README.md": "clean markdown documentation in the user's language"
+    "example.py": "full python code",
+    "test_example.py": "full pytest test code",
+    "README.md": "clean markdown documentation in user language"
   }},
-  "summary": "Clear explanation/summary in the user's own language"
+  "summary": "Brief summary in user language"
 }}
 """
 
@@ -109,7 +112,10 @@ def write_or_fix_project(
                     response = client.models.generate_content(
                         model=model_name,
                         contents=prompt,
-                        config={"response_mime_type": "application/json"},
+                        config={
+                            "response_mime_type": "application/json",
+                            "temperature": 0.2,
+                        },
                     )
                 except Exception:
                     response = client.models.generate_content(model=model_name, contents=prompt)
@@ -135,8 +141,8 @@ def write_or_fix_project(
             last_error = e
             if attempt < max_json_retries:
                 prompt += (
-                    f"\n\nIMPORTANT RETRY: Previous JSON failed ({e}). "
-                    "Return STRICT valid JSON only with the 'files' key."
+                    f"\n\nRETRY: Previous output was not valid JSON ({e}). "
+                    "Return ONLY a single valid JSON object with properly escaped newlines and quotes."
                 )
 
     raise RuntimeError(f"Coder Agent failed after retries: {last_error}")
