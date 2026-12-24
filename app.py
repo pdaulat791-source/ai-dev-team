@@ -228,3 +228,20 @@ if st.session_state.generated_files or st.session_state.logs:
     with t5:
         for line in st.session_state.logs:
             st.write(f"• {line}")
+
+import io, zipfile
+from pathlib import Path as _P
+ws = _P("workspace")
+if ws.exists() and any(ws.iterdir()):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for f in ws.rglob("*"):
+            if f.is_file():
+                zf.write(f, f.relative_to(ws))
+    st.sidebar.download_button(
+        label="📦 Download Project (ZIP)",
+        data=buf.getvalue(),
+        file_name="dk_ai_project.zip",
+        mime="application/zip",
+        use_container_width=True
+    )
