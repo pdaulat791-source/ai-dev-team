@@ -1,6 +1,6 @@
 import json
 import re
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
 
 
 def parse_json_response(raw: str) -> Dict[str, Any]:
@@ -8,19 +8,17 @@ def parse_json_response(raw: str) -> Dict[str, Any]:
     मज़बूत JSON पार्सर:
     - Markdown code blocks (```json ... ```) को साफ़ करता है
     - बाहर लिखे एक्स्ट्रा टेक्स्ट को काटता है
-    - अगर सीधा JSON न मिले, तो पहले '{' से आखिरी '}' तक निकालता है
+    - trailing commas (जैसे `,}` या `,]`) हटाकर सुरक्षित लोड करता है
     """
     if not raw or not raw.strip():
         raise ValueError("LLM से खाली जवाब (empty response) मिला।")
 
     text = raw.strip()
 
-    # 1. Markdown fence से JSON निकालो
     fence_match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", text, re.IGNORECASE)
     if fence_match:
         text = fence_match.group(1).strip()
 
-    # 2. पहली कोशिश: सीधा JSON लोड करो
     try:
         data = json.loads(text)
         if isinstance(data, dict):
@@ -28,7 +26,6 @@ def parse_json_response(raw: str) -> Dict[str, Any]:
     except json.JSONDecodeError:
         pass
 
-    # 3. दूसरी कोशिश: पहले '{' से आखिरी '}' तक का हिस्सा निकालो
     start = text.find("{")
     end = text.rfind("}")
     if start != -1 and end != -1 and end > start:
@@ -38,7 +35,6 @@ def parse_json_response(raw: str) -> Dict[str, Any]:
             if isinstance(data, dict):
                 return data
         except json.JSONDecodeError:
-            # 4. तीसरी कोशिश: trailing commas (जैसे `,}` या `,]`) हटाकर देखो
             cleaned = re.sub(r",\s*([}\]])", r"\1", candidate)
             data = json.loads(cleaned)
             if isinstance(data, dict):
@@ -64,7 +60,9 @@ def build_coder_prompt(
     error_log: str = "",
 ) -> str:
     files_context = (
-        json.dumps(existing_files, indent=2) if existing_files else "None yet"
+        json.dumps(existing_files, indent=2, ensure_ascii=False)
+        if existing_files
+        else "None yet"
     )
     error_section = (
         f"\n### PREVIOUS TEST ERROR (FIX ALL OF THESE):\n{error_log}\n"
@@ -72,8 +70,17 @@ def build_coder_prompt(
         else ""
     )
 
-    return f"""You are a Senior Principal Python Software Engineer.
-Write clean, modular, type-hinted, well-documented, production-ready multi-file Python code.
+    return f"""You are a Multilingual Senior Principal Python Software Engineer.
+CRITICAL RULES:
+1. The user task may be written in ANY language (Hindi, Hinglish, English, Japanese, etc.). Understand the exact intent accurately.
+2. Write the "summary" field in the EXACT SAME language the user used (e.g., Hindi if asked in Hindi, Hinglish if asked in Hinglish, Japanese if asked in Japanese).
+3. Write ALL Python filenames, variable/function/class names, and code in clean, standard English following PEP 8.
+4. Write BEST-IN-CLASS, production-grade code:
+   - Full type hints (`from typing import ...`) and clear docstrings.
+   - Modular, clean functions/classes with proper edge-case handling.
+   - Explicit error handling (`ValueError`, `TypeError`, `KeyError`, `ZeroDivisionError`) where appropriate.
+   - Complete, runnable code with NO placeholders or TODOs.
+   - Exact imports so `pytest` passes on the very first run.
 
 ### USER TASK:
 {task}
@@ -93,14 +100,8 @@ Schema:
     "relative/path/file1.py": "full python code as string",
     "relative/path/test_file1.py": "full pytest-compatible test code as string"
   }},
-  "summary": "Brief 1-line summary of changes made"
+  "summary": "Clear explanation/summary written in the user's own language"
 }}
-
-Rules:
-1. Write complete, runnable code with NO placeholders or TODOs.
-2. Include proper edge-case handling and ValueError/TypeError checks where appropriate.
-3. Ensure tests cover normal cases, edge cases, and error cases.
-4. Keep imports exact so `pytest` passes on the first run.
 """
 
 
@@ -114,15 +115,14 @@ def write_or_fix_project(
     max_json_retries: int = 2,
 ) -> Dict[str, str]:
     """
-    कोड जनरेट/फिक्स करता है और JSON टूटने पर खुद ऑटो-रीट्राई करता है।
-    रिटर्न: {"filename.py": "code...", ...}
+    मल्टीलिंगुअल टास्क के लिए सीनियर-लेवल कोड जनरेट/फिक्स करता है
+    और JSON टूटने पर खुद ऑटो-रीट्राई करता है।
     """
     prompt = build_coder_prompt(task, plan, files_dict, error_log)
     last_error: Optional[Exception] = None
 
     for attempt in range(max_json_retries + 1):
         try:
-            # अगर client नई google-genai SDK का है
             if hasattr(client, "models") and hasattr(client.models, "generate_content"):
                 try:
                     response = client.models.generate_content(
@@ -131,25 +131,21 @@ def write_or_fix_project(
                         config={"response_mime_type": "application/json"},
                     )
                 except Exception:
-                    # अगर SDK config सपोर्ट न करे तो सिंपल कॉल करो
                     response = client.models.generate_content(
                         model=model_name,
                         contents=prompt,
                     )
             else:
-                # अगर पुरानी google-generativeai SDK का है
                 response = client.generate_content(prompt)
 
             raw_text = _extract_response_text(response)
             parsed = parse_json_response(raw_text)
 
-            # आउटपुट स्ट्रक्चर को नॉमर्लाइज़ करो
             if "files" in parsed and isinstance(parsed["files"], dict):
                 result_files = {
                     str(k): str(v) for k, v in parsed["files"].items()
                 }
             else:
-                # अगर मॉडल ने सीधे {"file.py": "code"} रिटर्न कर दिया हो
                 result_files = {
                     str(k): str(v)
                     for k, v in parsed.items()

@@ -45,18 +45,22 @@ def create_plan(
     model_name: str = "gemini-2.5-flash",
 ) -> str:
     """
-    यूज़र के टास्क का पूरा सॉफ्टवेयर आर्किटेक्चर प्लान बनाता है
-    और उसे साफ़, पठनीय टेक्स्ट ब्लूप्रिंट के रूप में लौटाता है।
+    किसी भी भाषा के टास्क को समझकर सॉफ्टवेयर आर्किटेक्चर प्लान बनाता है
+    और उसे साफ़ JSON स्ट्रिंग के रूप में लौटाता है।
     """
-    prompt = f"""You are a Principal Software Architect.
-Design a clean, minimal, modular Python architecture for the following task.
+    prompt = f"""You are a Multilingual Principal Software Architect.
+CRITICAL RULES:
+1. The user may write the task in ANY language (Hindi, Hinglish, English, Japanese, etc.). Understand the exact intent accurately.
+2. Design a clean, modular, production-ready Python architecture.
+3. Write ALL file names, class/function names, and technical component names in standard English.
+4. Write the "project_summary" field in the EXACT SAME language the user used (e.g., Hindi if asked in Hindi, Japanese if asked in Japanese).
 
 ### USER TASK:
 {task}
 
 ### RETURN ONLY VALID JSON (no markdown fences, no extra text):
 {{
-  "project_summary": "1-2 line summary of the solution",
+  "project_summary": "1-2 line summary in the user's language",
   "files": [
     {{
       "path": "example.py",
@@ -75,7 +79,7 @@ Design a clean, minimal, modular Python architecture for the following task.
 }}
 
 Rules:
-- Keep the file structure simple, runnable, and directly testable with pytest.
+- Keep the file structure clean, runnable, and directly testable with pytest.
 - Always include at least one source module and one matching test file.
 """
 
@@ -96,10 +100,9 @@ Rules:
             response = client.generate_content(prompt)
 
         plan_data = _safe_parse_json(_extract_text(response))
-        return json.dumps(plan_data, indent=2)
+        return json.dumps(plan_data, indent=2, ensure_ascii=False)
 
     except Exception:
-        # फॉल-बैक प्लान ताकि पाइपलाइन कभी न रुके
         fallback = {
             "project_summary": task.strip(),
             "files": [
@@ -118,4 +121,4 @@ Rules:
             ],
             "dependencies": ["pytest"],
         }
-        return json.dumps(fallback, indent=2)
+        return json.dumps(fallback, indent=2, ensure_ascii=False)
