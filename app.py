@@ -550,4 +550,20 @@ if st.session_state.generated_files or st.session_state.logs:
             with col_s:
                 st.markdown("**✅ Strengths**")
                 for s in rd.get("strengths", []):
-                    st.write(f"-
+                    st.write(f"- {s}")
+            with col_i:
+                st.markdown("**💡 Suggested Improvements**")
+                for imp in rd.get("improvements", []):
+                    st.write(f"- {imp}")
+        else:
+            st.info("अभी तक कोई क्वालिटी रिव्यू उपलब्ध नहीं है।")
+
+    with tab_tests:
+        if st.session_state.last_test_output:
+            st.code(st.session_state.last_test_output, language="bash")
+        else:
+            st.info("अभी तक कोई टेस्ट आउटपुट नहीं है।")
+
+    with tab_logs:
+        for line in st.session_state.logs:
+            st.write(f"• {line}")
