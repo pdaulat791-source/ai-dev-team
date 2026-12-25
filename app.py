@@ -428,7 +428,7 @@ def run_pipeline(client, task_text, model_name, max_retries, auto_run_tests, bas
                 exit_code=last_exit_code,
                 review_data=review_data,
             )
-            st.session_state.last_audit_zip = audit_zip
+            st.session_state.last_audit_zip = audit_zip; Path("last_audit_bundle.zip").write_bytes(audit_zip)
 
         st.session_state.test_passed = passed
         if files_dict:
@@ -533,7 +533,7 @@ with c1:
     run_clicked = st.button("🚀 Build & Test Project", type="primary", use_container_width=True)
 with c2:
     if st.session_state.generated_files:
-        zip_payload = st.session_state.get("last_audit_zip") or create_zip_bytes(st.session_state.generated_files)
+        zip_payload = st.session_state.get("last_audit_zip") or (Path("last_audit_bundle.zip").read_bytes() if Path("last_audit_bundle.zip").exists() else create_zip_bytes(st.session_state.generated_files))
         st.download_button(
             "📦 Download Audit Bundle (.ZIP)",
             data=zip_payload,
@@ -592,4 +592,5 @@ if st.session_state.generated_files or st.session_state.logs:
     with t6:
         for line in st.session_state.logs:
             st.write(f"• {line}")
+
 
