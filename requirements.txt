@@ -1,5 +1,7 @@
 google-genai
 python-dotenv
 streamlit
-
 pytest
+ruff
+mypy
+bandit

@@ -1,4 +1,5 @@
-﻿import io
+﻿import ast
+import io
 import os
 import shutil
 import subprocess
@@ -30,6 +31,7 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
 st.markdown(
     """
     <style>
@@ -57,10 +59,20 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+
+STRICT_REVIEW_RULES = """
+STRICT CLIENT AUDIT RULES:
+1. Spec Drift Check: Verify that NO test parameters, expected values, or assertions (e.g., changing "60.00" to "10.00") were weakened or modified just to make tests pass.
+2. Bool/Type Edge Cases: Since `bool` is a subclass of `int` in Python, explicitly verify that numeric validation rejects `True`/`False` (using `and not isinstance(x, bool)`).
+3. Syntax & Security: Flag any capitalization typos (`From`, `Import`), unsafe `eval`/`exec`, or hardcoded secrets.
+"""
+
+
 def get_api_key() -> str:
     if "GEMINI_API_KEY" in st.secrets:
         return st.secrets["GEMINI_API_KEY"]
     return os.getenv("GEMINI_API_KEY", "")
+
 
 def init_ai_client(api_key: str):
     try:
@@ -71,6 +83,7 @@ def init_ai_client(api_key: str):
         genai.configure(api_key=api_key)
         return genai.GenerativeModel("gemini-2.5-flash")
 
+
 def create_zip_bytes(files_dict: dict) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -79,72 +92,280 @@ def create_zip_bytes(files_dict: dict) -> bytes:
     buf.seek(0)
     return buf.getvalue()
 
-def save_files_to_workspace(files_dict: dict, workspace_dir: Path):
+
+def save_files_to_workspace(files_dict: dict, workspace_dir: Path, backup_dir: Path) -> list[str]:
+    backups_created = []
     if workspace_dir.exists():
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        for existing_file in workspace_dir.rglob("*"):
+            if existing_file.is_file() and "__pycache__" not in str(existing_file):
+                rel = existing_file.relative_to(workspace_dir)
+                bak_path = backup_dir / timestamp / f"{rel}.bak"
+                bak_path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(existing_file, bak_path)
+                backups_created.append(str(bak_path))
         shutil.rmtree(workspace_dir)
     workspace_dir.mkdir(parents=True, exist_ok=True)
     for rel, ct in files_dict.items():
         fp = workspace_dir / rel
         fp.parent.mkdir(parents=True, exist_ok=True)
         fp.write_text(ct, encoding="utf-8")
+    return backups_created
 
-def run_pytest(workspace_dir: Path):
+
+def check_syntax_all(files_dict: dict) -> tuple[bool, str]:
+    for filename, code in files_dict.items():
+        if filename.endswith(".py"):
+            try:
+                ast.parse(code, filename=filename)
+            except SyntaxError as e:
+                return False, f"SyntaxError in {filename} at line {e.lineno}: {e.msg}"
+    return True, "Syntax OK"
+
+
+def run_optional_tool(cmd: list[str], workspace_dir: Path) -> tuple[bool, str]:
+    try:
+        r = subprocess.run(
+            cmd,
+            cwd=str(workspace_dir.resolve()),
+            capture_output=True,
+            text=True,
+        )
+        output = (r.stdout + "\n" + r.stderr).strip()
+        return r.returncode == 0, output
+    except FileNotFoundError:
+        return True, f"Tool not installed (skipped): {' '.join(cmd)}"
+
+
+def run_pytest(workspace_dir: Path) -> tuple[bool, int, str]:
     env = os.environ.copy()
     env["PYTHONPATH"] = str(workspace_dir.resolve())
-    r = subprocess.run([sys.executable, "-m", "pytest", "-v"], cwd=str(workspace_dir.resolve()), capture_output=True, text=True, env=env)
-    return r.returncode == 0, r.stdout + "\n" + r.stderr
+    r = subprocess.run(
+        [sys.executable, "-m", "pytest", "-v", "--tb=short"],
+        cwd=str(workspace_dir.resolve()),
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    raw_log = (r.stdout + "\n" + r.stderr).strip()
+    return r.returncode == 0, r.returncode, raw_log
+
+
+def generate_report_md(
+    task_text: str,
+    passed: bool,
+    attempt: int,
+    max_retries: int,
+    exit_code: int,
+    raw_test_log: str,
+    gate_logs: list[str],
+    backups_created: list[str],
+    review_data: dict | None,
+) -> str:
+    backup_section = (
+        "\n".join(f"- `{b}`" for b in backups_created)
+        if backups_created
+        else "- Fresh workspace run (no prior files needed `.bak` backup)."
+    )
+    gates_section = "\n".join(f"- {g}" for g in gate_logs) if gate_logs else "- No gates executed."
+    review_score = f"{review_data.get('score', '—')}/100 ({review_data.get('grade', '—')})" if review_data else "N/A"
+    fence = "`" * 3
+    log_body = raw_test_log or "No pytest output recorded."
+    return (
+        "# DK AI Studio — Audit & Verification Report\n\n"
+        "## Task\n"
+        f"{task_text.strip()}\n\n"
+        "## Final Status\n"
+        f"- **Result:** {'PASSED' if passed else 'FAILED'}\n"
+        f"- **Attempt:** {attempt}/{max_retries}\n"
+        f"- **Reviewer Score:** {review_score}\n"
+        f"- **Timestamp:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
+        "## Quality Gates Summary\n"
+        f"{gates_section}\n\n"
+        "## Local Backups Created (`.bak`)\n"
+        f"{backup_section}\n\n"
+        "## Test Verification Proof\n"
+        "- **Command:** `pytest -v --tb=short`\n"
+        f"- **Exit Code:** `{exit_code}`\n\n"
+        f"{fence}text\n"
+        f"{log_body}\n"
+        f"{fence}\n"
+    )
+
 
 def run_pipeline(client, task_text, model_name, max_retries, auto_run_tests, base_files):
     workspace_dir = Path("workspace")
+    backup_dir = Path("backups")
+
     st.session_state.logs = []
+    st.session_state.last_test_output = ""
+    st.session_state.review_data = None
+    st.session_state.test_passed = None
+
     progress = st.progress(0, text="DK AI Dev Team शुरू हो रही है...")
-    status_box = st.status("⚙️ Multi-Agent Workflow चल रहा है...", expanded=True)
+    status_box = st.status("⚙️ Multi-Agent 5-Layer Workflow चल रहा है...", expanded=True)
+    all_backups: list[str] = []
+    last_exit_code = -1
+    last_test_log = ""
+    gate_logs: list[str] = []
+    final_attempt = 0
+
     with status_box:
         st.write("🧠 **[Architect Agent]** Planning...")
-        plan = create_plan(client, task_text, model_name=model_name) if (create_plan and not base_files) else "Extend/fix existing files cleanly with README.md and pytest tests."
+        plan = (
+            create_plan(client, task_text, model_name=model_name)
+            if (create_plan and not base_files)
+            else "Extend/fix existing files cleanly with README.md and pytest tests."
+        )
         st.session_state.logs.append(f"Architect Plan: {plan}")
-        progress.progress(15, text="Architecture तैयार...")
-        files_dict, error_log, passed = dict(base_files), "", False
+        progress.progress(10, text="Architecture तैयार...")
+
+        files_dict = dict(base_files)
+        error_log = ""
+        passed = False
+
         for attempt in range(1, max_retries + 1):
+            final_attempt = attempt
             st.write(f"💻 **Attempt {attempt}/{max_retries}** — **[Coder Agent]** Working...")
             try:
-                files_dict = write_or_fix_project(client=client, task=task_text, plan=plan, files_dict=files_dict, error_log=error_log, model_name=model_name)
+                files_dict = write_or_fix_project(
+                    client=client,
+                    task=f"{task_text}\n\n{STRICT_REVIEW_RULES}",
+                    plan=plan,
+                    files_dict=files_dict,
+                    error_log=error_log,
+                    model_name=model_name,
+                )
             except Exception as e:
                 st.error(f"Coder Error: {e}")
+                st.session_state.logs.append(f"Coder Error (Attempt {attempt}): {e}")
                 break
-            save_files_to_workspace(files_dict, workspace_dir)
+
+            syntax_ok, syntax_msg = check_syntax_all(files_dict)
+            if not syntax_ok:
+                st.warning(f"🚫 Attempt {attempt}: Syntax Gate Failed — {syntax_msg}")
+                st.session_state.logs.append(f"Attempt {attempt} Syntax Gate FAILED: {syntax_msg}")
+                error_log = f"SYNTAX ERROR (fix immediately):\n{syntax_msg}"
+                continue
+            gate_logs.append(f"Attempt {attempt} Syntax (`ast.parse`): PASS")
+
+            backups = save_files_to_workspace(files_dict, workspace_dir, backup_dir)
+            all_backups.extend(backups)
             st.session_state.generated_files = files_dict
-            st.session_state.logs.append(f"Attempt {attempt}: {list(files_dict.keys())}")
-            progress.progress(min(20 + attempt * int(55 / max_retries), 80), text=f"Attempt {attempt} saved...")
+            st.session_state.logs.append(f"Attempt {attempt}: Saved {list(files_dict.keys())}")
+            progress.progress(min(15 + attempt * int(60 / max_retries), 80), text=f"Attempt {attempt} checking...")
+
             if not auto_run_tests:
                 passed = True
+                gate_logs.append("Auto-Run 5-Layer Pipeline: SKIPPED by user toggle")
                 break
-            st.write("🧪 **[Tester Agent]** Running pytest...")
-            passed, test_output = run_pytest(workspace_dir)
-            st.session_state.last_test_output = test_output
+
+            lint_ok, lint_log = run_optional_tool([sys.executable, "-m", "ruff", "check", "."], workspace_dir)
+            if not lint_ok:
+                st.warning(f"⚠️ Attempt {attempt}: Lint Gate (ruff) Failed, retrying...")
+                error_log = f"RUFF LINT ERRORS:\n{lint_log}"
+                st.session_state.logs.append(f"Attempt {attempt} Ruff FAILED")
+                continue
+            gate_logs.append(f"Attempt {attempt} Lint (`ruff`): PASS")
+
+            type_ok, type_log = run_optional_tool(
+                [sys.executable, "-m", "mypy", "--ignore-missing-imports", "."], workspace_dir
+            )
+            if not type_ok:
+                st.warning(f"⚠️ Attempt {attempt}: Type Gate (mypy) Failed, retrying...")
+                error_log = f"MYPY TYPE ERRORS:\n{type_log}"
+                st.session_state.logs.append(f"Attempt {attempt} Mypy FAILED")
+                continue
+            gate_logs.append(f"Attempt {attempt} Types (`mypy`): PASS")
+
+            sec_ok, sec_log = run_optional_tool(
+                [sys.executable, "-m", "bandit", "-r", ".", "-ll", "-q"], workspace_dir
+            )
+            if not sec_ok:
+                st.warning(f"🔒 Attempt {attempt}: Security Gate (bandit) Failed, retrying...")
+                error_log = f"BANDIT SECURITY ISSUES:\n{sec_log}"
+                st.session_state.logs.append(f"Attempt {attempt} Bandit FAILED")
+                continue
+            gate_logs.append(f"Attempt {attempt} Security (`bandit`): PASS")
+
+            st.write("🧪 **[Tester Agent]** Running `pytest -v --tb=short`...")
+            passed, last_exit_code, last_test_log = run_pytest(workspace_dir)
+            st.session_state.last_test_output = str(last_test_log)
             if passed:
-                st.success(f"✅ Attempt {attempt}: Passed!")
+                gate_logs.append(f"Attempt {attempt} Tests (`pytest -v`): PASS (exit {last_exit_code})")
+                st.success(f"✅ Attempt {attempt}/{max_retries}: All 5 Gates Passed!")
                 break
             else:
-                st.warning(f"❌ Attempt {attempt}: Failed, retrying...")
-                error_log = test_output
+                st.warning(f"❌ Attempt {attempt}: Pytest Failed, retrying...")
+                error_log = f"PYTEST FAILURES:\n{last_test_log}"
+                st.session_state.logs.append(f"Attempt {attempt} Pytest FAILED (exit {last_exit_code})")
+
         review_data = None
         if review_code and files_dict:
             st.write("🔒 **[Reviewer Agent]** Auditing...")
-            review_data = review_code(client, task_text, files_dict, model_name=model_name)
+            review_data = review_code(
+                client,
+                f"{task_text}\n\n{STRICT_REVIEW_RULES}",
+                files_dict,
+                model_name=model_name,
+            )
             st.session_state.review_data = review_data
+
+        if files_dict:
+            report_md = generate_report_md(
+                task_text=task_text,
+                passed=passed,
+                attempt=final_attempt,
+                max_retries=max_retries,
+                exit_code=last_exit_code,
+                raw_test_log=last_test_log,
+                gate_logs=gate_logs[-5:],
+                backups_created=all_backups[-10:],
+                review_data=review_data,
+            )
+            files_dict["REPORT.md"] = report_md
+            (workspace_dir / "REPORT.md").write_text(report_md, encoding="utf-8")
+            st.session_state.generated_files = files_dict
+
         st.session_state.test_passed = passed
         if files_dict:
-            st.session_state.project_history.insert(0, {"title": task_text.strip().splitlines()[0][:50], "time": datetime.now().strftime("%H:%M:%S"), "passed": passed, "score": review_data.get("score", "—") if review_data else "—", "files": dict(files_dict)})
+            st.session_state.project_history.insert(
+                0,
+                {
+                    "title": task_text.strip().splitlines()[0][:50],
+                    "time": datetime.now().strftime("%H:%M:%S"),
+                    "passed": passed,
+                    "score": review_data.get("score", "—") if review_data else "—",
+                    "files": dict(files_dict),
+                },
+            )
             st.session_state.project_history = st.session_state.project_history[:10]
+
         progress.progress(100, text="पूरी हुई!")
-        status_box.update(label="✅ प्रोजेक्ट तैयार!" if passed else "⚠️ टेस्ट फेल हुए।", state="complete" if passed else "error", expanded=False)
-for k, v in [("generated_files", {}), ("logs", []), ("test_passed", None), ("last_test_output", ""), ("task_input", ""), ("review_data", None), ("project_history", [])]:
+        status_box.update(
+            label="✅ प्रोजेक्ट तैयार!" if passed else "⚠️ टेस्ट फेल हुए।",
+            state="complete" if passed else "error",
+            expanded=False,
+        )
+
+
+for k, v in [
+    ("generated_files", {}),
+    ("logs", []),
+    ("test_passed", None),
+    ("last_test_output", ""),
+    ("task_input", ""),
+    ("review_data", None),
+    ("project_history", []),
+]:
     if k not in st.session_state:
         st.session_state[k] = v
 
 with st.sidebar:
-    st.markdown('<div class="dk-brand"><div class="dk-brand-title">⚡ DK AI Studio</div><div class="dk-brand-sub">Autonomous Engineering Suite</div></div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="dk-brand"><div class="dk-brand-title">⚡ DK AI Studio</div><div class="dk-brand-sub">Autonomous Engineering Suite</div></div>',
+        unsafe_allow_html=True,
+    )
     api_key = get_api_key()
     if api_key and api_key != "test":
         st.success("● DK AI Engine Online")
@@ -155,8 +376,8 @@ with st.sidebar:
     model_map = {"DK AI Core (Fast)": "gemini-2.5-flash", "DK AI Pro (Deep Reasoning)": "gemini-2.5-pro"}
     selected_engine = st.selectbox("DK AI Engine", list(model_map.keys()), index=0)
     model_name = model_map[selected_engine]
-    max_retries = st.slider("Auto-Debug Retries", 1, 5, 3)
-    auto_run_tests = st.toggle("Auto-Run Pytest Suite", value=True)
+    max_retries = st.slider("Auto-Debug Retries", 1, 10, 10)
+    auto_run_tests = st.toggle("Auto-Run 5-Layer Pipeline", value=True)
     st.divider()
     uploaded_files = st.file_uploader("Upload .py / .txt / .md:", type=["py", "txt", "md"], accept_multiple_files=True)
     st.divider()
@@ -172,28 +393,49 @@ with st.sidebar:
         for idx, item in enumerate(st.session_state.project_history):
             with st.expander(f"{'✅' if item['passed'] else '❌'} {item['title']} ({item['time']})"):
                 st.write(f"Score: **{item['score']}/100**")
-                st.download_button("📦 Download .ZIP", data=create_zip_bytes(item["files"]), file_name=f"project_{idx+1}.zip", mime="application/zip", key=f"hdl_{idx}", use_container_width=True)
+                st.download_button(
+                    "📦 Download .ZIP",
+                    data=create_zip_bytes(item["files"]),
+                    file_name=f"project_{idx+1}.zip",
+                    mime="application/zip",
+                    key=f"hdl_{idx}",
+                    use_container_width=True,
+                )
     st.divider()
     if st.button("🗑️ Clear Workspace", use_container_width=True):
         if Path("workspace").exists():
             shutil.rmtree(Path("workspace"))
         for k in ["generated_files", "logs", "project_history"]:
             st.session_state[k] = {} if k == "generated_files" else []
-        st.session_state.test_passed, st.session_state.last_test_output, st.session_state.review_data = None, "", None
+        st.session_state.test_passed = None
+        st.session_state.last_test_output = ""
+        st.session_state.review_data = None
         st.rerun()
+
 st.markdown('<div class="hero-badge">DK AI Enterprise Suite • Pro</div>', unsafe_allow_html=True)
 st.markdown('<div class="main-title">AI Software Engineer & Debugger</div>', unsafe_allow_html=True)
-st.markdown('<div class="sub-title">Architect → Coder → Tester → Security Reviewer • Multilingual • Follow-Up Editing</div>', unsafe_allow_html=True)
+st.markdown(
+    '<div class="sub-title">Architect → Coder → 5-Layer Gates (AST/Ruff/Mypy/Bandit/Pytest) → Security Reviewer</div>',
+    unsafe_allow_html=True,
+)
 task = st.text_area("Apna coding task likho (Hindi, Hinglish, English आदि):", value=st.session_state.task_input, height=120)
 c1, c2 = st.columns([2.2, 1])
 with c1:
     run_clicked = st.button("🚀 Build & Test Project", type="primary", use_container_width=True)
 with c2:
     if st.session_state.generated_files:
-        st.download_button("📦 Download (.ZIP)", data=create_zip_bytes(st.session_state.generated_files), file_name="dk_ai_project.zip", mime="application/zip", use_container_width=True)
+        st.download_button(
+            "📦 Download (.ZIP)",
+            data=create_zip_bytes(st.session_state.generated_files),
+            file_name="dk_ai_project.zip",
+            mime="application/zip",
+            use_container_width=True,
+        )
+
 if run_clicked and task.strip() and api_key:
     bf = {uf.name: uf.read().decode("utf-8", errors="ignore") for uf in uploaded_files} if uploaded_files else {}
     run_pipeline(init_ai_client(api_key), task, model_name, max_retries, auto_run_tests, bf)
+
 if st.session_state.generated_files or st.session_state.logs:
     st.divider()
     m1, m2, m3, m4 = st.columns(4)
@@ -208,40 +450,30 @@ if st.session_state.generated_files or st.session_state.logs:
     with f2:
         if st.button("✨ Update", use_container_width=True) and ft.strip() and api_key:
             run_pipeline(init_ai_client(api_key), ft, model_name, max_retries, auto_run_tests, st.session_state.generated_files)
-    t1, t2, t3, t4, t5 = st.tabs(["💻 Code", "📝 README", "🔒 Review", "🧪 Tests", "📋 Logs"])
+
+    t1, t2, t3, t4, t5, t6 = st.tabs(["💻 Code", "📝 README", "📊 REPORT.md", "🔒 Review", "🧪 Tests", "📋 Logs"])
     with t1:
         for fn, cd in st.session_state.generated_files.items():
-            if fn.lower() != "readme.md":
+            if fn.lower() not in ("readme.md", "report.md"):
                 with st.expander(f"📄 workspace/{fn}", expanded=True):
                     st.download_button(f"⬇️ {fn}", data=cd, file_name=fn.split("/")[-1], key=f"dl_{fn}")
                     st.code(cd, language="python" if fn.endswith(".py") else "text")
     with t2:
         st.markdown(st.session_state.generated_files.get("README.md", "README.md उपलब्ध नहीं है।"))
     with t3:
+        st.markdown(st.session_state.generated_files.get("REPORT.md", "REPORT.md उपलब्ध नहीं है।"))
+    with t4:
         if rd:
             st.subheader(f"Score: {rd.get('score', '—')}/100 | Grade: {rd.get('grade', '—')}")
             st.write(rd.get("summary", ""))
             for s in rd.get("strengths", []):
                 st.write(f"- {s}")
-    with t4:
-        st.code(st.session_state.last_test_output, language="bash") if st.session_state.last_test_output else st.info("कोई टेस्ट आउटपुट नहीं।")
     with t5:
+        test_out = st.session_state.get("last_test_output", "")
+        if isinstance(test_out, str) and test_out.strip():
+            st.code(test_out, language="bash")
+        else:
+            st.info("कोई टेस्ट आउटपुट नहीं।")
+    with t6:
         for line in st.session_state.logs:
             st.write(f"• {line}")
-
-import io, zipfile
-from pathlib import Path as _P
-ws = _P("workspace")
-if ws.exists() and any(ws.iterdir()):
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
-        for f in ws.rglob("*"):
-            if f.is_file():
-                zf.write(f, f.relative_to(ws))
-    st.sidebar.download_button(
-        label="📦 Download Project (ZIP)",
-        data=buf.getvalue(),
-        file_name="dk_ai_project.zip",
-        mime="application/zip",
-        use_container_width=True
-    )
