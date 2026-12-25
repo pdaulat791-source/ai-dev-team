@@ -1,5 +1,7 @@
 ﻿import ast
+import hashlib
 import io
+import json
 import os
 import shutil
 import subprocess
@@ -60,17 +62,24 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+IGNORED_CACHE_PARTS = {"__pycache__", ".pytest_cache", ".ruff_cache", ".mypy_cache"}
+
 STRICT_REVIEW_RULES = """
 STRICT CLIENT AUDIT RULES:
 1. Spec Drift Check: Verify that NO test parameters, expected values, or assertions (e.g., changing "60.00" to "10.00") were weakened or modified just to make tests pass.
 2. Bool/Type Edge Cases: Since `bool` is a subclass of `int` in Python, explicitly verify that numeric validation rejects `True`/`False` (using `and not isinstance(x, bool)`).
-3. Syntax & Security: Flag any capitalization typos (`From`, `Import`), unsafe `eval`/`exec`, or hardcoded secrets.
+3. Thread Exception Hygiene (0 Warnings): In multi-threaded functions like `run_concurrent_transfers()`, catch and record expected exceptions (e.g., `ValueError`) inside each thread so pytest emits 0 `PytestUnhandledThreadExceptionWarning` warnings.
+4. No Stub Tests: Every test (including `test_high_contention_parallel` and all edge-case tests) must have real assertions—no `pass`, `...`, or empty stubs.
+5. Syntax & Security: Flag any capitalization typos (`From`, `Import`), unsafe `eval`/`exec`, or hardcoded secrets.
 """
 
 
 def get_api_key() -> str:
-    if "GEMINI_API_KEY" in st.secrets:
-        return st.secrets["GEMINI_API_KEY"]
+    try:
+        if "GEMINI_API_KEY" in st.secrets:
+            return st.secrets["GEMINI_API_KEY"]
+    except Exception:
+        pass
     return os.getenv("GEMINI_API_KEY", "")
 
 
@@ -79,9 +88,74 @@ def init_ai_client(api_key: str):
         from google import genai
         return genai.Client(api_key=api_key)
     except ImportError:
-        import google.generativeai as genai
+        import google.generativeai as genai  # type: ignore
         genai.configure(api_key=api_key)
         return genai.GenerativeModel("gemini-2.5-flash")
+
+
+def extract_pytest_summary(raw_log: str) -> str:
+    if not raw_log:
+        return "No pytest output"
+    lines = [ln.strip().strip("=").strip() for ln in raw_log.splitlines() if ln.strip()]
+    for ln in reversed(lines):
+        if "passed" in ln or "failed" in ln or "error" in ln or "warning" in ln:
+            return ln
+    return lines[-1] if lines else "No pytest output"
+
+
+def create_audit_zip_bytes(
+    workspace_dir: Path,
+    backup_dir: Path,
+    raw_test_log: str,
+    task_text: str,
+    exit_code: int,
+    review_data: dict | None,
+) -> bytes:
+    bundle_files: dict[str, bytes] = {}
+
+    if workspace_dir.exists():
+        for fp in sorted(workspace_dir.rglob("*")):
+            if fp.is_file() and not any(p in IGNORED_CACHE_PARTS for p in fp.parts):
+                rel = f"workspace/{fp.relative_to(workspace_dir).as_posix()}"
+                bundle_files[rel] = fp.read_bytes()
+
+    if backup_dir.exists():
+        for fp in sorted(backup_dir.rglob("*")):
+            if fp.is_file() and not any(p in IGNORED_CACHE_PARTS for p in fp.parts):
+                rel = f"backups/{fp.relative_to(backup_dir).as_posix()}"
+                bundle_files[rel] = fp.read_bytes()
+
+    bundle_files["logs/pytest_output.log"] = (raw_test_log or "No pytest output recorded.").encode("utf-8")
+
+    checksum_lines = []
+    manifest_entries = []
+    for rel_path, content_bytes in sorted(bundle_files.items()):
+        digest = hashlib.sha256(content_bytes).hexdigest()
+        checksum_lines.append(f"{digest}  {rel_path}")
+        manifest_entries.append({"path": rel_path, "bytes": len(content_bytes), "sha256": digest})
+
+    manifest = {
+        "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "task_preview": task_text.strip().splitlines()[0][:120] if task_text.strip() else "",
+        "pytest_exit_code": exit_code,
+        "pytest_summary": extract_pytest_summary(raw_test_log),
+        "reviewer_score": review_data.get("score") if review_data else None,
+        "reviewer_grade": review_data.get("grade") if review_data else None,
+        "total_files": len(manifest_entries),
+        "files": manifest_entries,
+    }
+    manifest_bytes = json.dumps(manifest, indent=2, ensure_ascii=False).encode("utf-8")
+    bundle_files["manifest.json"] = manifest_bytes
+    checksum_lines.append(f"{hashlib.sha256(manifest_bytes).hexdigest()}  manifest.json")
+
+    bundle_files["checksums.txt"] = ("\n".join(checksum_lines) + "\n").encode("utf-8")
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for rel_path, data in bundle_files.items():
+            zf.writestr(rel_path, data)
+    buf.seek(0)
+    return buf.getvalue()
 
 
 def create_zip_bytes(files_dict: dict) -> bytes:
@@ -98,7 +172,7 @@ def save_files_to_workspace(files_dict: dict, workspace_dir: Path, backup_dir: P
     if workspace_dir.exists():
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         for existing_file in workspace_dir.rglob("*"):
-            if existing_file.is_file() and "__pycache__" not in str(existing_file):
+            if existing_file.is_file() and not any(p in IGNORED_CACHE_PARTS for p in existing_file.parts):
                 rel = existing_file.relative_to(workspace_dir)
                 bak_path = backup_dir / timestamp / f"{rel}.bak"
                 bak_path.parent.mkdir(parents=True, exist_ok=True)
@@ -171,12 +245,14 @@ def generate_report_md(
     review_score = f"{review_data.get('score', '—')}/100 ({review_data.get('grade', '—')})" if review_data else "N/A"
     fence = "`" * 3
     log_body = raw_test_log or "No pytest output recorded."
+    summary_line = extract_pytest_summary(raw_test_log)
     return (
         "# DK AI Studio — Audit & Verification Report\n\n"
         "## Task\n"
         f"{task_text.strip()}\n\n"
         "## Final Status\n"
         f"- **Result:** {'PASSED' if passed else 'FAILED'}\n"
+        f"- **Pytest Summary:** `{summary_line}`\n"
         f"- **Attempt:** {attempt}/{max_retries}\n"
         f"- **Reviewer Score:** {review_score}\n"
         f"- **Timestamp:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
@@ -201,6 +277,8 @@ def run_pipeline(client, task_text, model_name, max_retries, auto_run_tests, bas
     st.session_state.last_test_output = ""
     st.session_state.review_data = None
     st.session_state.test_passed = None
+    st.session_state.last_exit_code = -1
+    st.session_state.last_audit_zip = b""
 
     progress = st.progress(0, text="DK AI Dev Team शुरू हो रही है...")
     status_box = st.status("⚙️ Multi-Agent 5-Layer Workflow चल रहा है...", expanded=True)
@@ -312,6 +390,20 @@ def run_pipeline(client, task_text, model_name, max_retries, auto_run_tests, bas
             st.session_state.review_data = review_data
 
         if files_dict:
+            fence = "`" * 3
+            readme_base = files_dict.get("README.md", f"# DK AI Studio Project\n\n{task_text.strip()}\n")
+            readme_proof = (
+                f"\n\n## Exact Verification Output\n"
+                f"- **Command:** `pytest -v --tb=short`\n"
+                f"- **Exit Code:** `{last_exit_code}`\n\n"
+                f"{fence}text\n"
+                f"{last_test_log or 'No pytest output recorded.'}\n"
+                f"{fence}\n"
+            )
+            if "## Exact Verification Output" not in readme_base:
+                files_dict["README.md"] = readme_base.rstrip() + readme_proof
+                (workspace_dir / "README.md").write_text(files_dict["README.md"], encoding="utf-8")
+
             report_md = generate_report_md(
                 task_text=task_text,
                 passed=passed,
@@ -326,6 +418,17 @@ def run_pipeline(client, task_text, model_name, max_retries, auto_run_tests, bas
             files_dict["REPORT.md"] = report_md
             (workspace_dir / "REPORT.md").write_text(report_md, encoding="utf-8")
             st.session_state.generated_files = files_dict
+            st.session_state.last_exit_code = last_exit_code
+
+            audit_zip = create_audit_zip_bytes(
+                workspace_dir=workspace_dir,
+                backup_dir=backup_dir,
+                raw_test_log=last_test_log,
+                task_text=task_text,
+                exit_code=last_exit_code,
+                review_data=review_data,
+            )
+            st.session_state.last_audit_zip = audit_zip
 
         st.session_state.test_passed = passed
         if files_dict:
@@ -337,6 +440,7 @@ def run_pipeline(client, task_text, model_name, max_retries, auto_run_tests, bas
                     "passed": passed,
                     "score": review_data.get("score", "—") if review_data else "—",
                     "files": dict(files_dict),
+                    "audit_zip": st.session_state.last_audit_zip,
                 },
             )
             st.session_state.project_history = st.session_state.project_history[:10]
@@ -357,6 +461,8 @@ for k, v in [
     ("task_input", ""),
     ("review_data", None),
     ("project_history", []),
+    ("last_exit_code", -1),
+    ("last_audit_zip", b""),
 ]:
     if k not in st.session_state:
         st.session_state[k] = v
@@ -393,10 +499,11 @@ with st.sidebar:
         for idx, item in enumerate(st.session_state.project_history):
             with st.expander(f"{'✅' if item['passed'] else '❌'} {item['title']} ({item['time']})"):
                 st.write(f"Score: **{item['score']}/100**")
+                dl_data = item.get("audit_zip") or create_zip_bytes(item["files"])
                 st.download_button(
-                    "📦 Download .ZIP",
-                    data=create_zip_bytes(item["files"]),
-                    file_name=f"project_{idx+1}.zip",
+                    "📦 Download Audit .ZIP",
+                    data=dl_data,
+                    file_name=f"dk_audit_project_{idx+1}.zip",
                     mime="application/zip",
                     key=f"hdl_{idx}",
                     use_container_width=True,
@@ -410,6 +517,8 @@ with st.sidebar:
         st.session_state.test_passed = None
         st.session_state.last_test_output = ""
         st.session_state.review_data = None
+        st.session_state.last_exit_code = -1
+        st.session_state.last_audit_zip = b""
         st.rerun()
 
 st.markdown('<div class="hero-badge">DK AI Enterprise Suite • Pro</div>', unsafe_allow_html=True)
@@ -424,10 +533,11 @@ with c1:
     run_clicked = st.button("🚀 Build & Test Project", type="primary", use_container_width=True)
 with c2:
     if st.session_state.generated_files:
+        zip_payload = st.session_state.get("last_audit_zip") or create_zip_bytes(st.session_state.generated_files)
         st.download_button(
-            "📦 Download (.ZIP)",
-            data=create_zip_bytes(st.session_state.generated_files),
-            file_name="dk_ai_project.zip",
+            "📦 Download Audit Bundle (.ZIP)",
+            data=zip_payload,
+            file_name="dk_ai_audit_bundle.zip",
             mime="application/zip",
             use_container_width=True,
         )
@@ -441,7 +551,12 @@ if st.session_state.generated_files or st.session_state.logs:
     m1, m2, m3, m4 = st.columns(4)
     rd = st.session_state.review_data
     m1.metric("Files", len(st.session_state.generated_files))
-    m2.metric("Tests", "✅ Passed" if st.session_state.test_passed is True else ("❌ Failed" if st.session_state.test_passed is False else "—"))
+    m2.metric(
+        "Tests",
+        extract_pytest_summary(st.session_state.get("last_test_output", ""))
+        if st.session_state.test_passed is not None
+        else "—",
+    )
     m3.metric("Score", f"{rd.get('score', '—')}/100" if rd else "—")
     m4.metric("Active Engine", selected_engine)
     f1, f2 = st.columns([4, 1])
