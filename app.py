@@ -119,7 +119,7 @@ def create_audit_zip_bytes(
                 rel = f"workspace/{fp.relative_to(workspace_dir).as_posix()}"
                 bundle_files[rel] = fp.read_bytes()
 
-    if backup_dir.exists():
+    if False and backup_dir.exists():
         for fp in sorted(backup_dir.rglob("*")):
             if fp.is_file() and not any(p in IGNORED_CACHE_PARTS for p in fp.parts):
                 rel = f"backups/{fp.relative_to(backup_dir).as_posix()}"
@@ -592,5 +592,6 @@ if st.session_state.generated_files or st.session_state.logs:
     with t6:
         for line in st.session_state.logs:
             st.write(f"• {line}")
+
 
 
