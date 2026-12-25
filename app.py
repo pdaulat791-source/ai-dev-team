@@ -338,7 +338,7 @@ def run_pipeline(client, task_text, model_name, max_retries, auto_run_tests, bas
                 gate_logs.append("Auto-Run 5-Layer Pipeline: SKIPPED by user toggle")
                 break
 
-            lint_ok, lint_log = run_optional_tool([sys.executable, "-m", "ruff", "check", "."], workspace_dir)
+            lint_ok, lint_log = run_optional_tool([sys.executable, "-m", "ruff", "check", "--select=E,F", "."], workspace_dir)
             if not lint_ok:
                 st.warning(f"⚠️ Attempt {attempt}: Lint Gate (ruff) Failed, retrying...")
                 error_log = f"RUFF LINT ERRORS:\n{lint_log}"
