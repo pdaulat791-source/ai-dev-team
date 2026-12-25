@@ -544,7 +544,7 @@ with c2:
 
 if run_clicked and task.strip() and api_key:
     bf = {uf.name: uf.read().decode("utf-8", errors="ignore") for uf in uploaded_files} if uploaded_files else {}
-    run_pipeline(init_ai_client(api_key), task, model_name, max_retries, auto_run_tests, bf)
+    run_pipeline(init_ai_client(api_key), task, model_name, max_retries, auto_run_tests, bf); st.rerun()
 
 if st.session_state.generated_files or st.session_state.logs:
     st.divider()
@@ -592,3 +592,4 @@ if st.session_state.generated_files or st.session_state.logs:
     with t6:
         for line in st.session_state.logs:
             st.write(f"• {line}")
+
