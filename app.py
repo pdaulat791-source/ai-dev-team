@@ -1,4 +1,6 @@
 ﻿import streamlit as st
+import streamlit.components.v1 as components
+import requests
 import subprocess, sys, tempfile, hashlib, json, io, zipfile, ast, re, datetime
 from pathlib import Path
 
@@ -37,8 +39,22 @@ def go(p):
 
 with st.sidebar:
     st.markdown("<div style='text-align:center'><h2>👑 DK AI Studio</h2><p style='color:#a78bfa;font-size:0.8rem'>Build • Create • Innovate</p></div>", unsafe_allow_html=True)
-    for label, target in [("🏠 Home","Home"),("⚡ AI Command Center","AI Command Center"),("🤖 AI Agents","AI Agents"),("🧱 Project Builder","Project Builder"),("💻 Code Generator","Code Generator"),("▶️ Live Testing","Live Testing"),("🤖 AI Robot Live Test","AI Robot Live Test"),("🕒 Project History","Project History"),("🛡️ Security & Audit","Security & Audit"),("⚙️ Settings","Settings")]:
-        if st.button(label, key=f"nav_{target}", type="primary" if st.session_state.page==target else "secondary", use_container_width=True): go(target)
+    nav_items = [
+        ("🏠 Home", "Home"),
+        ("🎥 Live AI Avatar (Anam)", "Live AI Avatar"),
+        ("⚡ AI Command Center", "AI Command Center"),
+        ("🤖 AI Agents", "AI Agents"),
+        ("🧱 Project Builder", "Project Builder"),
+        ("💻 Code Generator", "Code Generator"),
+        ("▶️ Live Testing", "Live Testing"),
+        ("🤖 AI Robot Live Test", "AI Robot Live Test"),
+        ("🕒 Project History", "Project History"),
+        ("🛡️ Security & Audit", "Security & Audit"),
+        ("⚙️ Settings", "Settings"),
+    ]
+    for label, target in nav_items:
+        if st.button(label, key=f"nav_{target}", type="primary" if st.session_state.page == target else "secondary", use_container_width=True):
+            go(target)
     st.divider()
     st.success("∞ 100% Free Forever\nNo Login • No Subscription")
 
@@ -112,8 +128,8 @@ page = st.session_state.page
 if page == "Home":
     st.markdown('<div class="dk-hero"><h1>👑 DK AI Studio</h1><p><b>Your Next-Gen AI Development Platform</b> — Turn Your Ideas Into Reality with AI</p></div>', unsafe_allow_html=True)
     a, b, c, d = st.columns(4)
-    a.markdown('<div class="dk-card dk-purple"><h3>🧠 AI Command Center</h3><p>Plan • Generate • Build</p></div>', unsafe_allow_html=True)
-    if a.button("Start Now →", key="h1", use_container_width=True): go("AI Command Center")
+    a.markdown('<div class="dk-card dk-purple"><h3>🎥 Live AI Avatar</h3><p>Anam.ai Interviewer</p></div>', unsafe_allow_html=True)
+    if a.button("Start Interview →", key="h1", use_container_width=True): go("Live AI Avatar")
     b.markdown('<div class="dk-card dk-blue"><h3>🤖 AI Agents</h3><p>Your Smart AI Team</p></div>', unsafe_allow_html=True)
     if b.button("Explore →", key="h2", use_container_width=True): go("AI Agents")
     c.markdown('<div class="dk-card dk-green"><h3>🧱 Project Builder</h3><p>Build Full Apps</p></div>', unsafe_allow_html=True)
@@ -124,15 +140,90 @@ if page == "Home":
     with x:
         st.markdown("### 📁 Recent Projects")
         for i, pr in enumerate(st.session_state.projects[:4]):
-            pc1, pc2 = st.columns([3,1])
+            pc1, pc2 = st.columns([3, 1])
             pc1.markdown(f"**{pr['name']}** — `{pr['status']}`")
             if pc2.button("Open", key=f"op_{i}", use_container_width=True):
                 st.session_state.active_code = pr["code"]; go("Live Testing")
     with y:
         st.markdown("### ⚡ Quick Actions")
+        if st.button("🎥 Start Live AI Avatar (Anam)", use_container_width=True): go("Live AI Avatar")
         if st.button("🪄 Create New Project", use_container_width=True): go("Project Builder")
         if st.button("▶️ Run Your Project", use_container_width=True): go("Live Testing")
         if st.button("🐞 20-Layer Debug & Audit", use_container_width=True): go("Security & Audit")
+
+elif page == "Live AI Avatar":
+    st.markdown("## 🎥 Live AI Interviewer (Anam.ai)")
+    st.write("रियल-टाइम वीडियो और आवाज़ के साथ AI मॉक इंटरव्यू। नीचे बटन दबाएँ और ब्राउज़र में माइक की परमिशन **Allow** करें।")
+    if "start_anam_avatar" not in st.session_state:
+        st.session_state.start_anam_avatar = False
+
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("🚀 Start Live Interview", type="primary", use_container_width=True):
+            st.session_state.start_anam_avatar = True
+    with col2:
+        if st.button("🔄 Reset / Stop", use_container_width=True):
+            st.session_state.start_anam_avatar = False
+            st.rerun()
+
+    if st.session_state.start_anam_avatar:
+        anam_key = st.secrets.get("ANAM_API_KEY", "")
+        anam_persona_id = st.secrets.get("ANAM_PERSONA_ID", "ed187027-456d-5d41-bdae-1171254cc116")
+        if not anam_key:
+            st.error("Streamlit Secrets में `ANAM_API_KEY` नहीं मिली। कृपया Settings → Secrets में अपनी key सेव करें।")
+        else:
+            try:
+                with st.spinner("Anam AI Interviewer से कनेक्ट हो रहा है..."):
+                    resp = requests.post(
+                        "https://api.anam.ai/v1/auth/session-token",
+                        headers={
+                            "Authorization": f"Bearer {anam_key}",
+                            "Content-Type": "application/json",
+                        },
+                        json={
+                            "personaConfig": {
+                                "personaId": anam_persona_id,
+                            }
+                        },
+                        timeout=15,
+                    )
+                    resp.raise_for_status()
+                    session_token = resp.json()["sessionToken"]
+
+                avatar_html = f"""
+                <div style="text-align:center; font-family:sans-serif; padding:10px;">
+                    <video id="persona-video" autoplay playsinline
+                           style="width:100%; max-width:680px; border-radius:14px; background:#000; box-shadow:0 4px 20px rgba(139,92,246,0.35);"></video>
+                    <p id="status" style="margin-top:10px; font-weight:600; color:#f4f4ff;">Connecting to PM Interview Coach...</p>
+                    <button id="stop-btn" style="padding:8px 18px; border:none; border-radius:8px;
+                            background:#e53935; color:#fff; font-size:14px; cursor:pointer; margin-top:6px;">
+                        End Call
+                    </button>
+                </div>
+
+                <script type="module">
+                    import {{ createClient }} from "https://esm.sh/@anam-ai/js-sdk@latest";
+
+                    const statusEl = document.getElementById("status");
+                    const anamClient = createClient("{session_token}");
+
+                    try {{
+                        await anamClient.streamToVideoElement("persona-video");
+                        statusEl.textContent = "🟢 Live — अब आप माइक पर बोल सकते हैं!";
+                    }} catch (err) {{
+                        statusEl.textContent = "❌ Error: " + err.message;
+                    }}
+
+                    document.getElementById("stop-btn").addEventListener("click", () => {{
+                        anamClient.stopStreaming();
+                        statusEl.textContent = "Call ended.";
+                    }});
+                </script>
+                """
+                components.html(avatar_html, height=520)
+            except Exception as e:
+                st.error(f"Anam से कनेक्ट करने में दिक्कत आई: {e}")
+
 elif page in ("Live Testing", "Security & Audit"):
     st.markdown(f"## {page}")
     st.session_state.active_code = st.text_area("Python Code:", value=st.session_state.active_code, height=250)
@@ -209,113 +300,4 @@ elif page == "AI Robot Live Test":
                 ("leetcode", "l", "Hidden: Standard Word"),
             ],
             "viva_q": "Counter use karke do pass chalane par is solution ki Space Complexity kya hogi?",
-            "viva_ans": "o(n)",
-        },
-    ]
-
-    if "he_idx" not in st.session_state: st.session_state.he_idx = 0
-    if "he_code_score" not in st.session_state: st.session_state.he_code_score = 0
-    if "he_viva_score" not in st.session_state: st.session_state.he_viva_score = 0
-    if "he_last_eval" not in st.session_state: st.session_state.he_last_eval = None
-
-    prob_choice = st.selectbox("Select Interview Problem:", [pr["title"] for pr in _problems], index=st.session_state.he_idx)
-    p_idx = [pr["title"] for pr in _problems].index(prob_choice)
-    st.session_state.he_idx = p_idx
-    prob = _problems[p_idx]
-
-    left_col, right_col = st.columns([1.05, 1.35])
-
-    with left_col:
-        st.markdown(f"### {prob['title']}")
-        st.info(prob["desc"])
-        st.markdown(f"**Example:** {prob['example']}")
-        st.markdown("#### Test Cases Status")
-        if st.session_state.he_last_eval:
-            for label, ok, detail, ms in st.session_state.he_last_eval["cases"]:
-                if ok:
-                    st.success(f"PASS • {label} ({ms} ms)")
-                else:
-                    st.error(f"FAIL • {label} — {detail}")
-        else:
-            st.caption("Code likhkar **Run & Evaluate** dabayein — sample aur hidden test cases yahan check honge.")
-
-    with right_col:
-        st.markdown("### Live Python Editor")
-        code_in = st.text_area("Solution Code:", value=prob["starter"], height=240, key=f"he_editor_{p_idx}")
-        btn1, btn2 = st.columns(2)
-        if btn1.button("▶️ Run & Evaluate Code", type="primary", use_container_width=True):
-            cases_out = []
-            passed = 0
-            try:
-                _ast.parse(code_in)
-                ns = {}
-                exec(compile(code_in, "<interview_code>", "exec"), ns)
-                fn = ns.get("solve")
-                if not callable(fn):
-                    raise ValueError("Function `solve(...)` code mein nahi mila!")
-                for inp, exp, lbl in prob["tests"]:
-                    t0 = _time.perf_counter()
-                    try:
-                        act = fn(inp)
-                        ms = round((_time.perf_counter() - t0) * 1000, 2)
-                        if act == exp:
-                            passed += 1
-                            cases_out.append((lbl, True, "OK", ms))
-                        else:
-                            cases_out.append((lbl, False, f"Expected {exp!r}, got {act!r}", ms))
-                    except Exception as ex:
-                        ms = round((_time.perf_counter() - t0) * 1000, 2)
-                        cases_out.append((lbl, False, f"{type(ex).__name__}: {ex}", ms))
-            except Exception as ex:
-                cases_out.append(("Syntax / Compile", False, f"{type(ex).__name__}: {ex}", 0.0))
-
-            code_score = int((passed / len(prob["tests"])) * 70)
-            st.session_state.he_code_score = code_score
-            st.session_state.he_last_eval = {"passed": passed, "total": len(prob["tests"]), "cases": cases_out}
-            st.session_state.history.append({
-                "time": datetime.datetime.now().strftime("%H:%M:%S"),
-                "action": "HackerEarth Interview",
-                "detail": f"{prob['title']}: {passed}/{len(prob['tests'])} passed"
-            })
-            st.rerun()
-
-        if btn2.button("🔄 Reset Results", use_container_width=True):
-            st.session_state.he_last_eval = None
-            st.session_state.he_code_score = 0
-            st.session_state.he_viva_score = 0
-            st.rerun()
-
-        st.divider()
-        st.markdown("### 🤖 AI Follow-Up Viva Question")
-        st.write(f"**Interviewer:** {prob['viva_q']}")
-        viva_ans = st.text_input("Apna jawab likho:", key=f"he_viva_{p_idx}", placeholder="e.g. O(n)")
-        if st.button("Submit Viva Answer", use_container_width=True):
-            if prob["viva_ans"] in viva_ans.strip().lower().replace(" ", ""):
-                st.session_state.he_viva_score = 30
-                st.success("AI Interviewer: Sahi jawab! (+30 marks)")
-            else:
-                st.session_state.he_viva_score = 0
-                st.warning(f"AI Interviewer: Expected answer was `{prob['viva_ans'].upper()}`.")
-
-    # Final Scorecard & Downloadable Report
-    st.divider()
-    total_score = st.session_state.he_code_score + st.session_state.he_viva_score
-    sc1, sc2, sc3 = st.columns(3)
-    sc1.metric("Coding Score", f"{st.session_state.he_code_score} / 70")
-    sc2.metric("AI Viva Score", f"{st.session_state.he_viva_score} / 30")
-    sc3.metric("Total Interview Score", f"{total_score} / 100")
-
-    report_txt = (
-        f"DK AI Studio — HackerEarth-Style Interview Report\n"
-        f"Problem: {prob['title']}\n"
-        f"Coding Score: {st.session_state.he_code_score}/70\n"
-        f"AI Viva Score: {st.session_state.he_viva_score}/30\n"
-        f"Total Score: {total_score}/100\n"
-    )
-    st.download_button(
-        "📄 Download Interview Scorecard (.txt)",
-        data=report_txt.encode("utf-8"),
-        file_name="interview_scorecard.txt",
-        mime="text/plain",
-        use_container_width=True,
-    )
+      
