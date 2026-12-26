@@ -412,7 +412,7 @@ _hr_html = r"""<!DOCTYPE html>
   body { background: #0e141e; color: #e2e8f0; height: 640px; overflow: hidden; }
 
   /* Registration Overlay */
-  .reg-overlay { position: fixed; inset: 0; background: #0e141e; display: flex; align-items: center; justify-content: center; z-index: 200; }
+  .reg-overlay { position: relative; width: 100%; min-height: 600px; background: #0e141e; display: flex; align-items: center; justify-content: center; z-index: 200; }
   .reg-card { width: 420px; background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 26px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
   .reg-card h2 { font-size: 20px; color: #38bdf8; margin-bottom: 6px; }
   .reg-card p { font-size: 12.5px; color: #94a3b8; margin-bottom: 16px; }
@@ -717,4 +717,6 @@ _hr_html = r"""<!DOCTYPE html>
 </body>
 </html>
 """
-_hr_ui.html(_hr_html, height=660)
+with st.expander("💻 Open Live Coding Test (HackerRank Style + PDF Report)", expanded=False):
+    _hr_ui.html(_hr_html, height=660)
+
