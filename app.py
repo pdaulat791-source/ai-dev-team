@@ -150,7 +150,7 @@ elif page == "AI Agents":
         st.stop()
 
     def call_gemini(system_role, user_prompt):
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key.strip()}"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key.strip()}"
         payload = {
             "contents": [{
                 "parts": [{"text": f"Role: {system_role}\n\nTask:\n{user_prompt}"}]
@@ -232,5 +232,6 @@ elif page == "AI Agents":
 elif page == "Live Testing":
     st.title("💻 Live Coding Test")
     st.info("Aapka HackerRank-style proctored workspace yahan ready hai.")
+
 
 
