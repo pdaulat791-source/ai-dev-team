@@ -654,4 +654,188 @@ if st.session_state.generated_files or st.session_state.logs:
             st.write(f"• {line}")
 
 
+# === PRO CODE RUNNER + 20 POWER OPTIONS ===
+def render_pro_toolbox():
+    import subprocess as _sp, sys as _sys, tempfile as _tf, time as _time
+    import hashlib as _hl, json as _js, re as _re, platform as _pf, shutil as _sh, zipfile as _zf
+    from pathlib import Path as _P
 
+    st.divider()
+    st.markdown("## Pro Code Runner & 20 Power Tools")
+    pt1, pt2, pt3, pt4 = st.tabs([
+        "1. Live Code Runner",
+        "2. Quick Checks & Gates",
+        "3. Audit & Hash Tools",
+        "4. Workspace & Utilities",
+    ])
+
+    # --- TAB 1: Live Code Runner (Options 1-5) ---
+    with pt1:
+        col_a, col_b = st.columns([3, 1])
+        with col_a:
+            user_code = st.text_area(
+                "Apna Python code yahan likho ya paste karo:",
+                value=st.session_state.get("runner_code", "print('Hello! Code sahi chal raha hai.')"),
+                height=220,
+                key="runner_code_input",
+            )
+            st.session_state["runner_code"] = user_code
+        with col_b:
+            stdin_data = st.text_area("Custom Input (stdin)", height=90, key="runner_stdin")
+            timeout_sec = st.slider("Timeout (sec)", 1, 30, 5, key="runner_timeout")
+            run_btn = st.button("Run Code", type="primary", use_container_width=True)
+            syntax_btn = st.button("Syntax Check Only", use_container_width=True)
+            clear_btn = st.button("Clear Output", use_container_width=True)
+
+        if clear_btn:
+            st.session_state.pop("runner_last_out", None)
+        if syntax_btn:
+            try:
+                compile(user_code, "<user_code>", "exec")
+                st.success("Syntax OK! Koi syntax error nahi hai.")
+            except SyntaxError as e:
+                st.error(f"Syntax Error (line {e.lineno}): {e.msg}")
+        if run_btn:
+            t0 = _time.perf_counter()
+            with _tf.NamedTemporaryFile("w", suffix=".py", delete=False, encoding="utf-8") as tf:
+                tf.write(user_code)
+                tf_path = tf.name
+            try:
+                res = _sp.run(
+                    [_sys.executable, tf_path],
+                    input=stdin_data,
+                    capture_output=True,
+                    text=True,
+                    timeout=timeout_sec,
+                )
+                dt = (_time.perf_counter() - t0) * 1000
+                st.session_state["runner_last_out"] = {
+                    "rc": res.returncode,
+                    "stdout": res.stdout,
+                    "stderr": res.stderr,
+                    "ms": round(dt, 1),
+                }
+            except _sp.TimeoutExpired:
+                st.session_state["runner_last_out"] = {"rc": -1, "stdout": "", "stderr": f"Timeout ({timeout_sec}s exceeded)", "ms": timeout_sec * 1000}
+            finally:
+                _P(tf_path).unlink(missing_ok=True)
+
+        out = st.session_state.get("runner_last_out")
+        if out:
+            if out["rc"] == 0:
+                st.success(f"Code PASS hua | Exit Code: 0 | Time: {out['ms']} ms")
+            else:
+                st.error(f"Code FAIL hua | Exit Code: {out['rc']} | Time: {out['ms']} ms")
+            if out["stdout"]:
+                st.markdown("**Output:**")
+                st.code(out["stdout"], language="text")
+            if out["stderr"]:
+                st.markdown("**Error / Traceback:**")
+                st.code(out["stderr"], language="text")
+
+    # --- TAB 2: Quick Checks & Gates (Options 6-10) ---
+    with pt2:
+        ws_dir = st.text_input("Target folder path:", value=".", key="gate_target_dir")
+        gc1, gc2, gc3, gc4, gc5 = st.columns(5)
+        def _exec_gate(label, cmd):
+            try:
+                r = _sp.run(cmd, cwd=ws_dir, capture_output=True, text=True, timeout=60)
+                st.info(f"{label} Exit Code: {r.returncode}")
+                st.code((r.stdout + "\n" + r.stderr).strip() or "PASS (0 issues)", language="text")
+            except Exception as e:
+                st.warning(f"{label}: {e}")
+        if gc1.button("Ruff Lint", use_container_width=True):
+            _exec_gate("Ruff", [_sys.executable, "-m", "ruff", "check", "--select=E,F", "."])
+        if gc2.button("Mypy Type", use_container_width=True):
+            _exec_gate("Mypy", [_sys.executable, "-m", "mypy", "."])
+        if gc3.button("Bandit Scan", use_container_width=True):
+            _exec_gate("Bandit", [_sys.executable, "-m", "bandit", "-r", "."])
+        if gc4.button("Pytest (0 warn)", use_container_width=True):
+            _exec_gate("Pytest", [_sys.executable, "-m", "pytest", "-v", "--tb=short", "--disable-warnings", "-W", "ignore"])
+        if gc5.button("Auto-Format", use_container_width=True):
+            _exec_gate("Ruff Format", [_sys.executable, "-m", "ruff", "format", "."])
+
+    # --- TAB 3: Audit & Hash Tools (Options 11-15) ---
+    with pt3:
+        ac1, ac2 = st.columns(2)
+        with ac1:
+            zip_file = _P("last_audit_bundle.zip")
+            if st.button("Verify Last Bundle SHA-256", use_container_width=True):
+                if zip_file.exists():
+                    with _zf.ZipFile(zip_file, "r") as z:
+                        if "checksums.txt" in z.namelist():
+                            ok, lines = True, []
+                            for ln in z.read("checksums.txt").decode("utf-8").splitlines():
+                                if not ln.strip(): continue
+                                exp, rel = ln.split(None, 1)
+                                act = _hl.sha256(z.read(rel)).hexdigest()
+                                if exp != act: ok = False
+                                lines.append(f"{'OK' if exp == act else 'MISMATCH'}: {rel}")
+                            (st.success if ok else st.error)("All SHA-256 matched!" if ok else "Mismatch detected!")
+                            st.code("\n".join(lines), language="text")
+                        else:
+                            st.warning("ZIP me checksums.txt nahi mili.")
+                else:
+                    st.warning("last_audit_bundle.zip abhi nahi bani hai.")
+            if st.button("Show Bundle File List", use_container_width=True):
+                if zip_file.exists():
+                    with _zf.ZipFile(zip_file, "r") as z:
+                        st.info(f"Total files in ZIP: {len(z.namelist())}")
+                        st.code("\n".join(sorted(z.namelist())), language="text")
+                else:
+                    st.warning("Bundle ZIP nahi mili.")
+        with ac2:
+            if st.button("View manifest.json", use_container_width=True):
+                if zip_file.exists():
+                    with _zf.ZipFile(zip_file, "r") as z:
+                        if "manifest.json" in z.namelist():
+                            st.json(_js.loads(z.read("manifest.json").decode("utf-8")))
+                        else:
+                            st.warning("manifest.json nahi mili.")
+            rep_path = _P("REPORT.md")
+            rep_txt = st.text_area("Quick REPORT.md Editor:", value=rep_path.read_text(encoding="utf-8") if rep_path.exists() else "", height=120)
+            if st.button("Save REPORT.md", use_container_width=True):
+                rep_path.write_text(rep_txt, encoding="utf-8")
+                st.success("REPORT.md save ho gayi!")
+
+    # --- TAB 4: Workspace & Utilities (Options 16-20) ---
+    with pt4:
+        uc1, uc2, uc3 = st.columns(3)
+        if uc1.button("Clear Python Cache", use_container_width=True):
+            cnt = 0
+            for d in list(_P(".").rglob("__pycache__")) + list(_P(".").rglob(".pytest_cache")):
+                _sh.rmtree(d, ignore_errors=True)
+                cnt += 1
+            st.success(f"{cnt} cache folders saaf kiye!")
+        if uc2.button("Delete Old Backups", use_container_width=True):
+            b = _P("backups")
+            if b.exists():
+                _sh.rmtree(b, ignore_errors=True)
+                st.success("backups/ folder delete ho gaya!")
+            else:
+                st.info("Koi backups/ folder nahi mila.")
+        if uc3.button("Show System / Env Info", use_container_width=True):
+            st.json({
+                "python": _pf.python_version(),
+                "os": _pf.platform(),
+                "cwd": str(_P(".").resolve()),
+            })
+        st.markdown("**JSON Formatter & Validator**")
+        raw_json = st.text_area("JSON paste karo:", value='{"status":"ok","warnings":0}', height=80, key="json_util_in")
+        if st.button("Format JSON"):
+            try:
+                st.json(_js.loads(raw_json))
+            except Exception as e:
+                st.error(f"Invalid JSON: {e}")
+        st.markdown("**Quick Regex Tester**")
+        rx_pat = st.text_input("Regex pattern:", value=r"\d+", key="rx_pat")
+        rx_txt = st.text_input("Test text:", value="Attempt 4 passed 14 tests with 0 warnings", key="rx_txt")
+        if st.button("Test Regex"):
+            try:
+                matches = _re.findall(rx_pat, rx_txt)
+                st.success(f"Matches ({len(matches)}): {matches}")
+            except _re.error as e:
+                st.error(f"Regex error: {e}")
+
+render_pro_toolbox()
+# === END PRO CODE RUNNER + 20 POWER OPTIONS ===
