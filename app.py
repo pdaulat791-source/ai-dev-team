@@ -692,6 +692,7 @@ if page == "Live Testing":
     </body>
     </html>
     """
-        _hr_ui.html(_hr_html, height=660)
+    _hr_ui.html(_hr_html, height=660)
     
+
 
