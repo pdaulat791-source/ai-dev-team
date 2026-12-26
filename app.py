@@ -175,75 +175,157 @@ elif page == "Settings":
     st.success("Settings active.")
 
 elif page == "AI Robot Live Test":
-    import streamlit.components.v1 as _components
-    st.markdown("## 🤖 Human-Like AI Robot Live Test")
-    st.caption("Yeh AI Robot insaan ki tarah blink karega, muskurayega aur bolkar tumse live test lega.")
-    _qs = [
-        {"q": "Namaste! Main hoon DK AI Robot. Chalo shuru karte hain — agar square(4) call karein to output kya hoga?", "ans": "16", "hint": "4 multiplied by 4"},
-        {"q": "Badhiya! Ab batao, even numbers 2 aur 4 ke squares ka sum (2² + 4²) kya hota hai?", "ans": "20", "hint": "4 + 16"},
-        {"q": "Shabash! Python mein race condition rokne ke liye threading ka kaun-sa object lagate hain?", "ans": "lock", "hint": "threading.____()"},
-        {"q": "Bahut acche! ledger.py se inline assert hatane par Bandit ki kaun-si warning band hoti hai?", "ans": "b101", "hint": "B10_"},
-        {"q": "Aakhiri sawal! Decimal mein NaN ya Infinity check karne ka method kaun-sa hai?", "ans": "is_finite", "hint": "amt.is_____()"},
+    import time as _time
+    import ast as _ast
+    st.markdown("## 💻 HackerEarth-Style AI Technical Interviewer")
+    st.caption("Split-screen live coding interview • Hidden test cases • AI follow-up viva • Final scorecard")
+
+    _problems = [
+        {
+            "title": "1. Sum of Even Squares",
+            "desc": "Ek function `solve(nums)` likho jo integers ki list le aur usme maujood **saare even numbers ke squares ka sum** return kare.",
+            "example": "Input: `[1, 2, 3, 4]` → Output: `20`  (2² + 4² = 4 + 16 = 20)",
+            "starter": "def solve(nums):
+    # Apna code yahan likho
+    return sum(x * x for x in nums if x % 2 == 0)
+",
+            "tests": [
+                ([1, 2, 3, 4], 20, "Sample Case"),
+                ([], 0, "Hidden: Empty List"),
+                ([1, 3, 5], 0, "Hidden: No Even Numbers"),
+                ([-2, -4, 3], 20, "Hidden: Negative Evens"),
+                (list(range(100)), 161700, "Hidden: Large Input (0..99)"),
+            ],
+            "viva_q": "Tumhare `solve(nums)` solution ki Time Complexity kya hai? (Hint: O(n) ya O(n^2))",
+            "viva_ans": "o(n)",
+        },
+        {
+            "title": "2. First Non-Repeating Character",
+            "desc": "Ek function `solve(text)` likho jo string me se **pehla aisa character** return kare jo sirf ek baar aaya ho. Agar koi na ho to `None` return kare.",
+            "example": "Input: `'aabbcde'` → Output: `'c'`",
+            "starter": "def solve(text):
+    from collections import Counter
+    cnt = Counter(text)
+    for ch in text:
+        if cnt[ch] == 1:
+            return ch
+    return None
+",
+            "tests": [
+                ("aabbcde", "c", "Sample Case"),
+                ("aabbcc", None, "Hidden: All Repeating"),
+                ("", None, "Hidden: Empty String"),
+                ("z", "z", "Hidden: Single Char"),
+                ("leetcode", "l", "Hidden: Standard Word"),
+            ],
+            "viva_q": "Counter use karke do pass chalane par is solution ki Space Complexity kya hogi?",
+            "viva_ans": "o(n)",
+        },
     ]
-    if "bot_idx" not in st.session_state: st.session_state.bot_idx = 0
-    if "bot_score" not in st.session_state: st.session_state.bot_score = 0
-    if "bot_mood" not in st.session_state: st.session_state.bot_mood = "idle"
-    if "bot_msg" not in st.session_state: st.session_state.bot_msg = _qs[0]["q"]
-    idx = st.session_state.bot_idx
-    mood = st.session_state.bot_mood
-    speak_text = st.session_state.bot_msg.replace("'", "").replace('"', "")
-    eye_color = "#34d399" if mood == "happy" else ("#f87171" if mood == "sad" else "#38bdf8")
-    _components.html(f"""
-    <div style="display:flex;align-items:center;gap:24px;background:linear-gradient(135deg,#120b2e,#091e3a);border:1px solid rgba(56,189,248,0.4);border-radius:20px;padding:18px 24px;font-family:sans-serif;color:#fff;">
-      <div style="position:relative;width:110px;height:110px;flex-shrink:0;"><img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80" style="width:110px;height:110px;object-fit:cover;border-radius:50%;border:3px solid {eye_color};box-shadow:0 0 24px {eye_color}88;" /><div style="display:none;">
-        <div style="width:100px;height:90px;margin:0 auto;background:linear-gradient(145deg,#e2e8f0,#94a3b8);border-radius:36px 36px 28px 28px;border:3px solid {eye_color};box-shadow:0 0 22px {eye_color}66;position:relative;">
-          <div style="width:80px;height:42px;background:#0f172a;border-radius:18px;position:absolute;top:18px;left:7px;display:flex;justify-content:space-around;align-items:center;">
-            <div style="width:16px;height:16px;background:{eye_color};border-radius:50%;box-shadow:0 0 12px {eye_color};animation:blink 4s infinite;"></div>
-            <div style="width:16px;height:16px;background:{eye_color};border-radius:50%;box-shadow:0 0 12px {eye_color};animation:blink 4s infinite;"></div>
-          </div>
-          <div style="width:36px;height:8px;background:#0f172a;border-radius:999px;position:absolute;bottom:14px;left:29px;overflow:hidden;display:flex;justify-content:center;align-items:center;">
-            <div style="width:26px;height:4px;background:{eye_color};border-radius:999px;animation:talk 0.45s ease-in-out infinite alternate;"></div>
-          </div>
-        </div>
-        <div style="width:44px;height:20px;"></div></div>
-      </div>
-      <div style="flex:1;">
-        <div style="font-size:0.8rem;color:{eye_color};font-weight:700;letter-spacing:1px;">● DK AI ROBOT — LIVE</div>
-        <div style="font-size:1.1rem;margin:6px 0 12px 0;line-height:1.4;">{st.session_state.bot_msg}</div>
-        <button onclick="const u=new SpeechSynthesisUtterance('{speak_text}');u.lang='hi-IN';u.rate=1.0;speechSynthesis.cancel();speechSynthesis.speak(u);"
-          style="background:{eye_color};color:#050312;border:none;padding:8px 16px;border-radius:999px;font-weight:700;cursor:pointer;">
-          🔊 Robot se Suno
-        </button>
-      </div>
-    </div>
-    <style>
-      @keyframes float {{ 0%,100%{{transform:translateY(0px);}} 50%{{transform:translateY(-6px);}} }}
-      @keyframes blink {{ 0%,92%,100%{{transform:scaleY(1);}} 96%{{transform:scaleY(0.1);}} }}
-      @keyframes talk {{ 0%{{width:10px;opacity:0.6;}} 100%{{width:30px;opacity:1;}} }}
-    </style>
-    """, height=175)
-    if idx < len(_qs):
-        item = _qs[idx]
-        u_ans = st.text_input("Apna jawab yahan likho:", key=f"bot_ans_{idx}")
-        c1, c2, c3 = st.columns(3)
-        if c1.button("Submit Answer", type="primary", use_container_width=True):
-            if item["ans"] in u_ans.strip().lower():
-                st.session_state.bot_score += 1
-                st.session_state.bot_mood = "happy"
-                next_msg = f"Shabash! Sahi jawab! Score: {st.session_state.bot_score}/{idx+1}."
+
+    if "he_idx" not in st.session_state: st.session_state.he_idx = 0
+    if "he_code_score" not in st.session_state: st.session_state.he_code_score = 0
+    if "he_viva_score" not in st.session_state: st.session_state.he_viva_score = 0
+    if "he_last_eval" not in st.session_state: st.session_state.he_last_eval = None
+
+    prob_choice = st.selectbox("Select Interview Problem:", [pr["title"] for pr in _problems], index=st.session_state.he_idx)
+    p_idx = [pr["title"] for pr in _problems].index(prob_choice)
+    st.session_state.he_idx = p_idx
+    prob = _problems[p_idx]
+
+    left_col, right_col = st.columns([1.05, 1.35])
+
+    with left_col:
+        st.markdown(f"### {prob['title']}")
+        st.info(prob["desc"])
+        st.markdown(f"**Example:** {prob['example']}")
+        st.markdown("#### Test Cases Status")
+        if st.session_state.he_last_eval:
+            for label, ok, detail, ms in st.session_state.he_last_eval["cases"]:
+                if ok:
+                    st.success(f"PASS • {label} ({ms} ms)")
+                else:
+                    st.error(f"FAIL • {label} — {detail}")
+        else:
+            st.caption("Code likhkar **Run & Evaluate** dabayein — sample aur hidden test cases yahan check honge.")
+
+    with right_col:
+        st.markdown("### Live Python Editor")
+        code_in = st.text_area("Solution Code:", value=prob["starter"], height=240, key=f"he_editor_{p_idx}")
+        btn1, btn2 = st.columns(2)
+        if btn1.button("▶️ Run & Evaluate Code", type="primary", use_container_width=True):
+            cases_out = []
+            passed = 0
+            try:
+                _ast.parse(code_in)
+                ns = {}
+                exec(compile(code_in, "<interview_code>", "exec"), ns)
+                fn = ns.get("solve")
+                if not callable(fn):
+                    raise ValueError("Function `solve(...)` code mein nahi mila!")
+                for inp, exp, lbl in prob["tests"]:
+                    t0 = _time.perf_counter()
+                    try:
+                        act = fn(inp)
+                        ms = round((_time.perf_counter() - t0) * 1000, 2)
+                        if act == exp:
+                            passed += 1
+                            cases_out.append((lbl, True, "OK", ms))
+                        else:
+                            cases_out.append((lbl, False, f"Expected {exp!r}, got {act!r}", ms))
+                    except Exception as ex:
+                        ms = round((_time.perf_counter() - t0) * 1000, 2)
+                        cases_out.append((lbl, False, f"{type(ex).__name__}: {ex}", ms))
+            except Exception as ex:
+                cases_out.append(("Syntax / Compile", False, f"{type(ex).__name__}: {ex}", 0.0))
+
+            code_score = int((passed / len(prob["tests"])) * 70)
+            st.session_state.he_code_score = code_score
+            st.session_state.he_last_eval = {"passed": passed, "total": len(prob["tests"]), "cases": cases_out}
+            st.session_state.history.append({
+                "time": datetime.datetime.now().strftime("%H:%M:%S"),
+                "action": "HackerEarth Interview",
+                "detail": f"{prob['title']}: {passed}/{len(prob['tests'])} passed"
+            })
+            st.rerun()
+
+        if btn2.button("🔄 Reset Results", use_container_width=True):
+            st.session_state.he_last_eval = None
+            st.session_state.he_code_score = 0
+            st.session_state.he_viva_score = 0
+            st.rerun()
+
+        st.divider()
+        st.markdown("### 🤖 AI Follow-Up Viva Question")
+        st.write(f"**Interviewer:** {prob['viva_q']}")
+        viva_ans = st.text_input("Apna jawab likho:", key=f"he_viva_{p_idx}", placeholder="e.g. O(n)")
+        if st.button("Submit Viva Answer", use_container_width=True):
+            if prob["viva_ans"] in viva_ans.strip().lower().replace(" ", ""):
+                st.session_state.he_viva_score = 30
+                st.success("AI Interviewer: Sahi jawab! (+30 marks)")
             else:
-                st.session_state.bot_mood = "sad"
-                next_msg = f"Arre koi baat nahi, sahi jawab '{item['ans']}' tha."
-            st.session_state.history.append({"time": datetime.datetime.now().strftime("%H:%M:%S"), "action": "AI Robot Test", "detail": f"Q{idx+1} -> Score {st.session_state.bot_score}"})
-            st.session_state.bot_idx += 1
-            st.session_state.bot_msg = (next_msg + " Agla sawal: " + _qs[st.session_state.bot_idx]["q"]) if st.session_state.bot_idx < len(_qs) else f"Test poora hua! Final score: {st.session_state.bot_score}/{len(_qs)}."
-            st.rerun()
-        if c2.button("Hint lo", use_container_width=True):
-            st.session_state.bot_msg = f"Chhota sa hint: {item['hint']}"
-            st.rerun()
-        if c3.button("Restart Test", use_container_width=True):
-            st.session_state.bot_idx = 0; st.session_state.bot_score = 0; st.session_state.bot_mood = "idle"; st.session_state.bot_msg = _qs[0]["q"]; st.rerun()
-    else:
-        st.success(f"🎉 Final Score: **{st.session_state.bot_score}/{len(_qs)}**")
-        if st.button("Fir se Test do", type="primary"):
-            st.session_state.bot_idx = 0; st.session_state.bot_score = 0; st.session_state.bot_mood = "idle"; st.session_state.bot_msg = _qs[0]["q"]; st.rerun()
+                st.session_state.he_viva_score = 0
+                st.warning(f"AI Interviewer: Expected answer was `{prob['viva_ans'].upper()}`.")
+
+    # Final Scorecard & Downloadable Report
+    st.divider()
+    total_score = st.session_state.he_code_score + st.session_state.he_viva_score
+    sc1, sc2, sc3 = st.columns(3)
+    sc1.metric("Coding Score", f"{st.session_state.he_code_score} / 70")
+    sc2.metric("AI Viva Score", f"{st.session_state.he_viva_score} / 30")
+    sc3.metric("Total Interview Score", f"{total_score} / 100")
+
+    report_txt = (
+        f"DK AI Studio — HackerEarth-Style Interview Report\n"
+        f"Problem: {prob['title']}\n"
+        f"Coding Score: {st.session_state.he_code_score}/70\n"
+        f"AI Viva Score: {st.session_state.he_viva_score}/30\n"
+        f"Total Score: {total_score}/100\n"
+    )
+    st.download_button(
+        "📄 Download Interview Scorecard (.txt)",
+        data=report_txt.encode("utf-8"),
+        file_name="interview_scorecard.txt",
+        mime="text/plain",
+        use_container_width=True,
+    )
