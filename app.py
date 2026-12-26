@@ -224,34 +224,8 @@ elif page == "Live AI Avatar":
             except Exception as e:
                 st.error(f"Anam से कनेक्ट करने में दिक्कत आई: {e}")
 
-elif page in ("Live Testing", "Security & Audit"):
-    st.markdown(f"## {page}")
-    st.session_state.active_code = st.text_area("Python Code:", value=st.session_state.active_code, height=250)
-    if st.button("Run 20-Layer Audit & Build ZIP", type="primary"):
-        ok, summary, zbytes = run_20_layer_audit(st.session_state.active_code)
-        st.session_state.history.append({"time": datetime.datetime.now().strftime("%H:%M:%S"), "action": page, "detail": "PASS" if ok else "FAIL"})
-        (st.success if ok else st.error)("READY TO FREEZE (PASS)" if ok else "BLOCKED — FIX ISSUES")
-        st.code(summary, language="text")
-        st.download_button("📦 Download Audit Bundle (.ZIP)", data=zbytes, file_name="dk_ai_audit_bundle.zip", mime="application/zip", use_container_width=True)
-# 
-    st.markdown("## 🧱 Project Builder")
-    pn = st.text_input("Project Name:", "My Awesome App")
-    if st.button("Create Project", type="primary"):
-        code_t = f"print('{pn} running!')\n"
-        st.session_state.projects.insert(0, {"name": pn, "type": "Python", "status": "Ready to run", "code": code_t})
-        st.session_state.active_code = code_t; st.success(f"'{pn}' created!")
-# 
-    st.markdown("## 💻 Code Generator")
-    if st.button("Generate Thread-Safe Ledger", type="primary"):
-        st.session_state.active_code = "import threading\nfrom decimal import Decimal\n_LOCK = threading.Lock()\naccounts = {'u1': Decimal('100.00'), 'u2': Decimal('100.00')}\ndef transfer(src, dst, amount):\n    amt = Decimal(str(amount))\n    if not amt.is_finite() or amt <= 0: raise ValueError('Invalid amount')\n    if src == dst: return\n    with _LOCK:\n        if src not in accounts or dst not in accounts: raise ValueError('Unknown account')\n        if accounts[src] < amt: raise ValueError('Insufficient funds')\n        accounts[src] -= amt; accounts[dst] += amt\n"
-    st.code(st.session_state.active_code, language="python")
-    if st.button("Open in Live Testing →"): go("Live Testing")
-# 
-    st.markdown("## ⚡ AI Command Center")
-    t = st.text_area("Apna coding task likho:", height=120)
-    if st.button("Save Task Draft", type="primary") and t.strip():
-        st.session_state.active_code = f"# Task: {t.strip()}\nprint('Draft ready!')\n"
-        st.success("Draft ready! Live Testing par jaayein.")
+elif page == "Live Testing":
+    pass
 elif page == "AI Agents":
     st.markdown("## 🤖 AI Agents")
     st.info("Architect • Coder • 20-Layer Auditor Agents active.")
@@ -718,7 +692,6 @@ if page == "Live Testing":
     </body>
     </html>
     """
-    with st.expander("💻 Open Live Coding Test (HackerRank Style + PDF Report)", expanded=False):
         _hr_ui.html(_hr_html, height=660)
     
 
