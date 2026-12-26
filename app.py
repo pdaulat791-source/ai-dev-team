@@ -17,13 +17,21 @@ st.markdown("""
   .stApp { background-color: #000000 !important; color: #f5f5f5 !important; }
   .block-container { padding: 0.75rem 1.2rem 1.5rem 0.75rem !important; max-width: 100% !important; }
 
-  /* Fixed Left Sidebar Column (#171717 Charcoal) */
-  div[data-testid="stHorizontalBlock"] > div:first-child > div[data-testid="stVerticalBlock"] {
+  /* Fixed Left Sidebar Column ONLY (Top-level horizontal block) */
+  .block-container > div[data-testid="stVerticalBlock"] > div[data-testid="stHorizontalBlock"] > div:first-child > div[data-testid="stVerticalBlock"],
+  .block-container > div[data-testid="stVerticalBlock"] > div[data-testid="element-container"] + div[data-testid="stHorizontalBlock"] > div:first-child > div[data-testid="stVerticalBlock"] {
     background-color: #171717 !important;
     border: 1px solid #262626 !important;
     border-radius: 18px !important;
     padding: 18px 14px !important;
     min-height: 92vh !important;
+  }
+  /* Keep inner columns (like top bar) transparent */
+  div[data-testid="stHorizontalBlock"] div[data-testid="stHorizontalBlock"] > div:first-child > div[data-testid="stVerticalBlock"] {
+    background-color: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    min-height: auto !important;
   }
 
   .cg-brand { font-size: 21px; font-weight: 700; color: #ffffff; letter-spacing: -0.3px; }
@@ -269,3 +277,4 @@ with col_main:
     elif page == "Live Testing":
         st.markdown("<div style='height:30px;'></div>", unsafe_allow_html=True)
         st.info("Yahan aapka HackerRank-style workspace ready hai.")
+
