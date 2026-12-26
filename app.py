@@ -55,9 +55,23 @@ st.markdown("""
   .stApp label, .stApp label p, .stApp div[data-testid="stRadio"] label, .stApp div[data-testid="stRadio"] p, .stApp div[data-testid="stWidgetLabel"] p {
     color: #f5f5f5 !important; font-weight: 500 !important;
   }
-  .stApp textarea, .stApp input, .stApp div[data-baseweb="select"] > div {
+  .stApp div[data-baseweb="input"], .stApp div[data-baseweb="base-input"] {
+    background-color: #1f1f1f !important;
+    border: 1px solid #333333 !important;
+    border-radius: 999px !important;
+    overflow: hidden !important;
+  }
+  .stApp input {
     background-color: #1f1f1f !important; color: #f5f5f5 !important;
-    border: 1px solid #333333 !important; border-radius: 22px !important; padding: 12px 16px !important;
+    border: none !important; padding: 12px 18px !important;
+  }
+  .stApp textarea, .stApp div[data-baseweb="select"] > div {
+    background-color: #1f1f1f !important; color: #f5f5f5 !important;
+    border: 1px solid #333333 !important; border-radius: 18px !important; padding: 12px 16px !important;
+  }
+  /* Force sidebar toggle arrow visible & white */
+  button[kind="header"], [data-testid="collapsedControl"] {
+    color: #ffffff !important; background: #1f1f1f !important; border-radius: 50% !important;
   }
   .stApp textarea::placeholder { color: #8e8e8e !important; }
 
@@ -99,12 +113,15 @@ page = st.session_state.nav_page
 if page == "Overview":
     st.markdown('<div class="cg-pill-top">✦ Gemini 2.5 Flash</div>', unsafe_allow_html=True)
     st.markdown("<div style='height:22vh;'></div>", unsafe_allow_html=True)
-    quick_prompt = st.text_input("Ask DK AI", placeholder="Ask DK AI anything...", label_visibility="collapsed")
-    if st.button("Ask ↑", type="primary"):
-        if quick_prompt.strip():
-            st.session_state.prefill_task = quick_prompt
-            st.session_state.nav_page = "AI Agents"
-            st.rerun()
+    ic1, ic2 = st.columns([5, 1.1])
+    with ic1:
+        quick_prompt = st.text_input("Ask DK AI", placeholder="+  Ask DK AI anything...", label_visibility="collapsed")
+    with ic2:
+        ask_clicked = st.button("↑", type="primary", use_container_width=True)
+    if ask_clicked and quick_prompt.strip():
+        st.session_state.prefill_task = quick_prompt
+        st.session_state.nav_page = "AI Agents"
+        st.rerun()
 
 elif page == "AI Agents":
     st.markdown('<div class="cg-pill-top">✦ AI Agents • Gemini 2.5 Flash</div>', unsafe_allow_html=True)
@@ -207,3 +224,4 @@ elif page == "Live AI Avatar (Anam)":
 elif page == "Live Testing":
     st.markdown('<div class="cg-pill-top">✦ Live Coding Test</div>', unsafe_allow_html=True)
     st.info("Yahan aapka HackerRank-style workspace ready hai.")
+
