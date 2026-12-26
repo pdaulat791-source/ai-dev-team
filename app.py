@@ -391,3 +391,121 @@ elif page == "AI Robot Live Test":
         total_score = st.session_state.he_code_score + st.session_state.he_viva_score
         st.metric("Final Scorecard", f"{total_score} / 100")
 
+
+# ==========================================================
+# 💻 Proctored Live Coding (HackerRank Style + Anti-Cheat)
+# ==========================================================
+st.markdown("---")
+with st.expander("💻 Proctored Live Coding Interview (Anti-Cheat ON)", expanded=False):
+    if "coding_score" not in st.session_state:
+        st.session_state.coding_score = 0
+    if "penalty" not in st.session_state:
+        st.session_state.penalty = 0
+    if "tab_switches" not in st.session_state:
+        st.session_state.tab_switches = 0
+    if "paste_count" not in st.session_state:
+        st.session_state.paste_count = 0
+
+    import streamlit.components.v1 as _hr_comp
+    _anti_cheat_js = """
+    <div id="cheat-box" style="padding:12px; border-radius:8px; background:#0f291e; border:1px solid #00ff88; color:#00ff88; font-family:sans-serif; font-weight:bold;">
+      🟢 Proctoring Active | Tab Switches: <span id="tabCount">0</span> | Paste Attempts: <span id="pasteCount">0</span>
+    </div>
+    <script>
+      let tabs = 0;
+      let pastes = 0;
+      document.addEventListener("visibilitychange", function() {
+        if (document.hidden) {
+          tabs++;
+          document.getElementById("tabCount").innerText = tabs;
+          let box = document.getElementById("cheat-box");
+          box.style.background = "#4a0000";
+          box.style.borderColor = "#ff4444";
+          box.style.color = "#ff7777";
+          box.innerHTML = "🚨 WARNING! Tab switch detect hua (" + tabs + " bar). -10 marks penalty lagegi!";
+        }
+      });
+      try {
+        window.parent.document.addEventListener("paste", function() {
+          pastes++;
+          document.getElementById("pasteCount").innerText = pastes;
+          alert("⚠️ Cheating Alert: Copy-Paste allowed nahi hai! -15 marks kat sakte hain.");
+        });
+      } catch (e) {}
+    </script>
+    """
+    _hr_comp.html(_anti_cheat_js, height=65)
+
+    PROBLEMS = {
+        "Two Sum (Easy)": {
+            "desc": "Function `two_sum(nums, target)` likho jo do indices ki list return kare jinka sum `target` ho.",
+            "starter": "def two_sum(nums, target):\n    # Apna code yahan likho\n    pass\n",
+            "tests": [
+                (([2, 7, 11, 15], 9), [0, 1]),
+                (([3, 2, 4], 6), [1, 2]),
+                (([3, 3], 6), [0, 1]),
+            ],
+            "func_name": "two_sum",
+        },
+        "Palindrome Check (Easy)": {
+            "desc": "Function `is_palindrome(s)` likho jo `True` return kare agar string palindrome ho (case-insensitive).",
+            "starter": "def is_palindrome(s):\n    # Apna code yahan likho\n    pass\n",
+            "tests": [
+                (("madam",), True),
+                (("RaceCar",), True),
+                (("hello",), False),
+            ],
+            "func_name": "is_palindrome",
+        },
+    }
+
+    selected_prob = st.selectbox("Select Coding Problem:", list(PROBLEMS.keys()), key="hr_prob_select")
+    prob = PROBLEMS[selected_prob]
+
+    col_left, col_right = st.columns([1, 1])
+    with col_left:
+        st.markdown(f"### 📝 {selected_prob}")
+        st.info(prob["desc"])
+        user_code = st.text_area("Python Code Editor:", value=prob["starter"], height=230, key=f"hr_code_{selected_prob}")
+        if st.button("▶ Run Test Cases", type="primary", key="hr_run_tests"):
+            ns = {}
+            try:
+                exec(user_code, ns)
+                func = ns.get(prob["func_name"])
+                if not callable(func):
+                    st.error(f"Function `{prob['func_name']}` nahi mila!")
+                else:
+                    passed = 0
+                    for idx, (args, expected) in enumerate(prob["tests"], 1):
+                        result = func(*args)
+                        if result == expected:
+                            passed += 1
+                            st.success(f"Test Case {idx}: Passed ✅ (Output: {result})")
+                        else:
+                            st.error(f"Test Case {idx}: Failed ❌ (Expected: {expected}, Got: {result})")
+                    st.session_state.coding_score = int((passed / len(prob["tests"])) * 100)
+            except Exception as e:
+                st.error(f"Runtime Error: {e}")
+
+    with col_right:
+        st.markdown("### 📊 Anti-Cheat & Scorecard")
+        c1, c2 = st.columns(2)
+        with c1:
+            if st.button("⚠️ Log Tab Switch (-10)", key="hr_tab_pen"):
+                st.session_state.tab_switches += 1
+                st.session_state.penalty += 10
+        with c2:
+            if st.button("📋 Log Paste (-15)", key="hr_paste_pen"):
+                st.session_state.paste_count += 1
+                st.session_state.penalty += 15
+        if st.button("🔄 Reset Penalty", key="hr_reset_pen"):
+            st.session_state.penalty = 0
+            st.session_state.tab_switches = 0
+            st.session_state.paste_count = 0
+
+        final_hr_score = max(0, st.session_state.coding_score - st.session_state.penalty)
+        st.metric("Raw Coding Score", f"{st.session_state.coding_score} / 100")
+        st.metric("Cheating Penalty", f"-{st.session_state.penalty}")
+        st.metric("Final Score", f"{final_hr_score} / 100")
+        if st.session_state.penalty >= 30:
+            st.error("🚫 Disqualified! Bahut zyada cheating attempts detect hue hain.")
