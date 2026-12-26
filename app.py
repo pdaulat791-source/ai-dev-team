@@ -195,7 +195,7 @@ elif page == "AI Robot Live Test":
     eye_color = "#34d399" if mood == "happy" else ("#f87171" if mood == "sad" else "#38bdf8")
     _components.html(f"""
     <div style="display:flex;align-items:center;gap:24px;background:linear-gradient(135deg,#120b2e,#091e3a);border:1px solid rgba(56,189,248,0.4);border-radius:20px;padding:18px 24px;font-family:sans-serif;color:#fff;">
-      <div style="position:relative;width:110px;height:125px;flex-shrink:0;animation:float 3s ease-in-out infinite;">
+      <div style="position:relative;width:110px;height:110px;flex-shrink:0;"><img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80" style="width:110px;height:110px;object-fit:cover;border-radius:50%;border:3px solid {eye_color};box-shadow:0 0 24px {eye_color}88;" /><div style="display:none;">
         <div style="width:100px;height:90px;margin:0 auto;background:linear-gradient(145deg,#e2e8f0,#94a3b8);border-radius:36px 36px 28px 28px;border:3px solid {eye_color};box-shadow:0 0 22px {eye_color}66;position:relative;">
           <div style="width:80px;height:42px;background:#0f172a;border-radius:18px;position:absolute;top:18px;left:7px;display:flex;justify-content:space-around;align-items:center;">
             <div style="width:16px;height:16px;background:{eye_color};border-radius:50%;box-shadow:0 0 12px {eye_color};animation:blink 4s infinite;"></div>
@@ -205,7 +205,7 @@ elif page == "AI Robot Live Test":
             <div style="width:26px;height:4px;background:{eye_color};border-radius:999px;animation:talk 0.45s ease-in-out infinite alternate;"></div>
           </div>
         </div>
-        <div style="width:44px;height:20px;background:#475569;margin:-2px auto 0;border-radius:0 0 14px 14px;"></div>
+        <div style="width:44px;height:20px;"></div></div>
       </div>
       <div style="flex:1;">
         <div style="font-size:0.8rem;color:{eye_color};font-weight:700;letter-spacing:1px;">● DK AI ROBOT — LIVE</div>
