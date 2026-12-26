@@ -185,10 +185,7 @@ elif page == "AI Robot Live Test":
             "title": "1. Sum of Even Squares",
             "desc": "Ek function `solve(nums)` likho jo integers ki list le aur usme maujood **saare even numbers ke squares ka sum** return kare.",
             "example": "Input: `[1, 2, 3, 4]` → Output: `20`  (2² + 4² = 4 + 16 = 20)",
-            "starter": "def solve(nums):
-    # Apna code yahan likho
-    return sum(x * x for x in nums if x % 2 == 0)
-",
+            "starter": "def solve(nums):\n    # Apna code yahan likho\n    return sum(x * x for x in nums if x % 2 == 0)\n",
             "tests": [
                 ([1, 2, 3, 4], 20, "Sample Case"),
                 ([], 0, "Hidden: Empty List"),
@@ -203,14 +200,7 @@ elif page == "AI Robot Live Test":
             "title": "2. First Non-Repeating Character",
             "desc": "Ek function `solve(text)` likho jo string me se **pehla aisa character** return kare jo sirf ek baar aaya ho. Agar koi na ho to `None` return kare.",
             "example": "Input: `'aabbcde'` → Output: `'c'`",
-            "starter": "def solve(text):
-    from collections import Counter
-    cnt = Counter(text)
-    for ch in text:
-        if cnt[ch] == 1:
-            return ch
-    return None
-",
+            "starter": "def solve(text):\n    from collections import Counter\n    cnt = Counter(text)\n    for ch in text:\n        if cnt[ch] == 1:\n            return ch\n    return None\n",
             "tests": [
                 ("aabbcde", "c", "Sample Case"),
                 ("aabbcc", None, "Hidden: All Repeating"),
