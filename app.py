@@ -41,6 +41,27 @@ st.markdown("""
   .row-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #1e293b; font-size: 13px; }
   .row-item:last-child { border-bottom: none; }
   .qa-item { background: #131c2e; border: 1px solid #1e293b; border-radius: 10px; padding: 11px 14px; margin-bottom: 9px; font-size: 13px; font-weight: 500; color: #f1f5f9; display: flex; justify-content: space-between; }
+
+  /* Fix main area labels, radio text & dark textarea */
+  .stApp label, .stApp label p, .stApp div[data-testid="stRadio"] label, .stApp div[data-testid="stRadio"] p, .stApp div[data-testid="stWidgetLabel"] p {
+    color: #f8fafc !important;
+    font-weight: 500 !important;
+  }
+  .stApp textarea, .stApp input, .stApp div[data-baseweb="select"] > div {
+    background-color: #0d1424 !important;
+    color: #f8fafc !important;
+    border: 1px solid #334155 !important;
+    border-radius: 10px !important;
+  }
+  .stApp textarea::placeholder { color: #64748b !important; }
+  .stButton > button[kind="primary"] {
+    background: linear-gradient(90deg, #2563eb, #4f46e5) !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    padding: 10px 22px !important;
+  }
 </style>
 """, unsafe_allow_html=True)
 
@@ -211,4 +232,5 @@ elif page == "AI Agents":
 elif page == "Live Testing":
     st.title("💻 Live Coding Test")
     st.info("Aapka HackerRank-style proctored workspace yahan ready hai.")
+
 
