@@ -5,58 +5,58 @@ st.set_page_config(page_title="DK AI Studio", page_icon="DK", layout="wide", ini
 
 st.markdown("""
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
   html, body, [class*="css"] { font-family: 'Inter', system-ui, sans-serif; }
-  .stApp { background: #090d16; color: #f8fafc; }
+  .stApp { background-color: #212121; color: #ececec; }
   #MainMenu, footer { visibility: hidden; }
   header[data-testid="stHeader"] { background: transparent !important; }
-  .block-container { padding-top: 1.5rem; max-width: 1180px; }
+  .block-container { padding-top: 2rem; max-width: 820px; }
 
-  /* Sidebar: Linear/Vercel Matte Dark */
-  section[data-testid="stSidebar"] { background: #06090f; border-right: 1px solid #1e293b; }
-  section[data-testid="stSidebar"] * { color: #e2e8f0 !important; }
-  .dk-logo { font-size: 26px; font-weight: 800; letter-spacing: -0.8px; color: #38bdf8 !important; line-height: 1.1; }
-  .dk-sub { font-size: 12px; font-weight: 600; color: #94a3b8 !important; letter-spacing: 0.6px; margin-bottom: 18px; text-transform: uppercase; }
-  section[data-testid="stSidebar"] div[role="radiogroup"] { gap: 6px; }
+  /* ChatGPT Exact Matte Dark Sidebar */
+  section[data-testid="stSidebar"] {
+    background-color: #171717 !important;
+    border-right: 1px solid #2f2f2f;
+  }
+  section[data-testid="stSidebar"] * { color: #ececec !important; }
+  .gpt-brand { font-size: 16px; font-weight: 700; color: #ffffff !important; padding: 6px 4px 14px 4px; letter-spacing: -0.2px; }
+  section[data-testid="stSidebar"] div[role="radiogroup"] { gap: 4px; }
   section[data-testid="stSidebar"] div[role="radiogroup"] label {
-    background: transparent; border: 1px solid transparent; border-radius: 9px;
-    padding: 9px 13px; font-size: 13.5px; font-weight: 500; transition: 0.15s; width: 100%;
+    background: transparent; border: none; border-radius: 8px;
+    padding: 9px 12px; font-size: 13.5px; font-weight: 500; width: 100%; transition: 0.15s;
   }
-  section[data-testid="stSidebar"] div[role="radiogroup"] label:hover { background: #111827; border-color: #1e293b; }
+  section[data-testid="stSidebar"] div[role="radiogroup"] label:hover { background-color: #212121; }
   section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) {
-    background: #1e293b !important; border-color: #334155 !important; color: #ffffff !important; font-weight: 600;
+    background-color: #2f2f2f !important; color: #ffffff !important; font-weight: 600;
   }
 
-  /* Cards & Hero */
-  .hero-glow {
-    background: linear-gradient(135deg, rgba(30,58,138,0.22), rgba(13,20,36,0.96) 60%);
-    border: 1px solid #1e293b; border-radius: 14px; padding: 24px 28px; margin-bottom: 18px;
+  /* ChatGPT Clean Cards & Pills */
+  .gpt-center-title { font-size: 28px; font-weight: 600; text-align: center; color: #ececec; margin: 28px 0 8px 0; }
+  .gpt-center-sub { font-size: 14px; text-align: center; color: #9b9b9b; margin-bottom: 28px; }
+  .gpt-box {
+    background: #2f2f2f; border: 1px solid #3f3f3f; border-radius: 14px;
+    padding: 16px 18px; margin-bottom: 12px;
   }
-  .dk-card { background: #0d1424; border: 1px solid #1e293b; border-radius: 12px; padding: 18px 20px; margin-bottom: 14px; }
-  .dk-card-title { font-size: 13.5px; font-weight: 600; color: #f8fafc; margin-bottom: 10px; }
-  .row-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #1e293b; font-size: 13px; }
-  .row-item:last-child { border-bottom: none; }
-  .badge-ready { background: rgba(16,185,129,0.14); color: #34d399; border: 1px solid rgba(16,185,129,0.3); padding: 2px 10px; border-radius: 99px; font-size: 11px; font-weight: 600; }
-  .badge-active { background: rgba(56,189,248,0.14); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); padding: 2px 10px; border-radius: 99px; font-size: 11px; font-weight: 600; }
+  .gpt-box-title { font-size: 14px; font-weight: 600; color: #ffffff; margin-bottom: 4px; }
+  .gpt-box-desc { font-size: 12.5px; color: #b4b4b4; }
 
-  /* Dark Inputs & Buttons */
+  /* Inputs & Buttons */
   .stApp label, .stApp label p, .stApp div[data-testid="stRadio"] label, .stApp div[data-testid="stRadio"] p, .stApp div[data-testid="stWidgetLabel"] p {
-    color: #f8fafc !important; font-weight: 500 !important;
+    color: #ececec !important; font-weight: 500 !important;
   }
   .stApp textarea, .stApp input, .stApp div[data-baseweb="select"] > div {
-    background-color: #0d1424 !important; color: #f8fafc !important;
-    border: 1px solid #334155 !important; border-radius: 9px !important;
+    background-color: #2f2f2f !important; color: #ececec !important;
+    border: 1px solid #424242 !important; border-radius: 14px !important;
   }
-  .stApp textarea::placeholder { color: #64748b !important; }
+  .stApp textarea::placeholder { color: #9b9b9b !important; }
   .stButton > button {
-    background: #111827 !important; color: #f8fafc !important; border: 1px solid #334155 !important;
-    border-radius: 9px !important; font-weight: 500 !important; transition: 0.15s;
+    background: #2f2f2f !important; color: #ececec !important; border: 1px solid #424242 !important;
+    border-radius: 10px !important; font-weight: 500 !important; padding: 8px 16px !important;
   }
-  .stButton > button:hover { border-color: #38bdf8 !important; color: #ffffff !important; }
+  .stButton > button:hover { background: #3f3f3f !important; border-color: #555 !important; }
   .stButton > button[kind="primary"] {
-    background: linear-gradient(90deg, #2563eb, #4f46e5) !important;
-    color: #ffffff !important; border: none !important; font-weight: 600 !important;
+    background: #ffffff !important; color: #000000 !important; border: none !important; font-weight: 600 !important;
   }
+  .stButton > button[kind="primary"]:hover { background: #e5e5e5 !important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -65,7 +65,11 @@ if "nav_page" not in st.session_state:
     st.session_state.nav_page = "Overview"
 
 with st.sidebar:
-    st.markdown('<div class="dk-logo">DK AI Studio</div><div class="dk-sub">Build • Create • Innovate</div>', unsafe_allow_html=True)
+    st.markdown('<div class="gpt-brand">✦ DK AI Studio</div>', unsafe_allow_html=True)
+    if st.button("＋  New Agent Task", use_container_width=True):
+        st.session_state.nav_page = "AI Agents"
+        st.rerun()
+    st.markdown("<div style='height:10px;'></div>", unsafe_allow_html=True)
     selected = st.radio(
         "Navigation",
         PAGES,
@@ -76,48 +80,36 @@ with st.sidebar:
         st.session_state.nav_page = selected
         st.rerun()
     st.markdown("---")
-    st.caption("Linear / Vercel Dark • Clean Edition")
+    st.caption("Powered by Gemini 2.5 Flash")
 
 page = st.session_state.nav_page
 
 if page == "Overview":
-    st.markdown("""
-    <div class="hero-glow">
-      <div style="font-size:28px;font-weight:800;margin-bottom:4px;">Your workspace</div>
-      <div style="color:#94a3b8;font-size:14px;">Build, test and manage AI experiences in one clean place.</div>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown('<div class="gpt-center-title">What can I help with?</div>', unsafe_allow_html=True)
+    st.markdown('<div class="gpt-center-sub">DK AI Studio • Clean ChatGPT-style workspace powered by Gemini API</div>', unsafe_allow_html=True)
 
-    left, right = st.columns([1.7, 1])
-    with left:
-        st.markdown("""
-        <div class="dk-card">
-          <div class="dk-card-title">Active Modules</div>
-          <div class="row-item"><span><b>Live AI Avatar (Anam)</b></span><span class="badge-ready">● Ready</span></div>
-          <div class="row-item"><span><b>AI Agents (Gemini 2.5 Flash)</b></span><span class="badge-active">● Live</span></div>
-          <div class="row-item"><span><b>Live Testing Workspace</b></span><span class="badge-ready">● Ready</span></div>
-        </div>
-        """, unsafe_allow_html=True)
-    with right:
-        st.markdown('<div class="dk-card-title">Quick Actions</div>', unsafe_allow_html=True)
-        if st.button("🤖 Open AI Agents", use_container_width=True, type="primary"):
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown('<div class="gpt-box"><div class="gpt-box-title">🤖 AI Agents</div><div class="gpt-box-desc">Architect → Coder → Reviewer → Tester pipeline with Gemini 2.5 Flash</div></div>', unsafe_allow_html=True)
+        if st.button("Open AI Agents", use_container_width=True, type="primary"):
             st.session_state.nav_page = "AI Agents"
             st.rerun()
-        if st.button("🎥 Open Live Avatar", use_container_width=True):
+    with c2:
+        st.markdown('<div class="gpt-box"><div class="gpt-box-title">🎥 Live AI Avatar (Anam)</div><div class="gpt-box-desc">Real-time video & voice AI technical interviewer</div></div>', unsafe_allow_html=True)
+        if st.button("Open Live Avatar", use_container_width=True):
             st.session_state.nav_page = "Live AI Avatar (Anam)"
             st.rerun()
-        if st.button("💻 Start Live Test", use_container_width=True):
-            st.session_state.nav_page = "Live Testing"
-            st.rerun()
+
+    st.markdown("<div style='height:10px;'></div>", unsafe_allow_html=True)
+    st.markdown('<div class="gpt-box"><div class="gpt-box-title">💻 Live Testing Workspace</div><div class="gpt-box-desc">HackerRank-style proctored coding environment</div></div>', unsafe_allow_html=True)
+    if st.button("Start Live Test", use_container_width=True):
+        st.session_state.nav_page = "Live Testing"
+        st.rerun()
 
 elif page == "Live AI Avatar (Anam)":
-    st.markdown("""
-    <div class="hero-glow" style="padding:20px 24px;">
-      <div style="font-size:25px;font-weight:800;margin-bottom:4px;">🎥 Live AI Interviewer (Anam.ai)</div>
-      <div style="color:#94a3b8;font-size:13.5px;">Real-time video aur aawaz ke saath AI mock interview.</div>
-    </div>
-    """, unsafe_allow_html=True)
-    if st.button("🚀 Start Live Interview", type="primary"):
+    st.markdown("## 🎥 Live AI Interviewer (Anam.ai)")
+    st.caption("Real-time video aur aawaz ke saath AI mock interview.")
+    if st.button("Start Live Interview", type="primary"):
         if "ANAM_API_KEY" not in st.secrets:
             st.error("ANAM_API_KEY Streamlit Secrets mein nahi mili!")
         else:
@@ -142,12 +134,8 @@ elif page == "Live AI Avatar (Anam)":
                 st.error(f"Anam connect error: {e}")
 
 elif page == "AI Agents":
-    st.markdown("""
-    <div class="hero-glow" style="padding:20px 24px;">
-      <div style="font-size:25px;font-weight:800;margin-bottom:4px;">🤖 AI Development Agents</div>
-      <div style="color:#94a3b8;font-size:13.5px;">Powered by Gemini 2.5 Flash • Architect → Coder → Reviewer → Tester</div>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown("## 🤖 AI Agents")
+    st.caption("Powered by Gemini 2.5 Flash • Full Team Pipeline or Single Agent Mode")
 
     api_key = st.secrets.get("GEMINI_API_KEY") or st.secrets.get("GOOGLE_API_KEY")
     if not api_key:
@@ -161,17 +149,17 @@ elif page == "AI Agents":
         r.raise_for_status()
         return r.json()["candidates"][0]["content"]["parts"][0]["text"]
 
-    mode = st.radio("Select Mode", ["🚀 Full Team Pipeline (All 4 Agents)", "🎯 Single Agent Mode"], horizontal=True)
+    mode = st.radio("Mode", ["🚀 Full Team Pipeline (All 4 Agents)", "🎯 Single Agent Mode"], horizontal=True)
     if mode == "🎯 Single Agent Mode":
         selected_agent = st.selectbox("Choose Agent", ["Architect Agent", "Coder Agent", "Reviewer Agent", "Tester Agent"])
 
     task_input = st.text_area(
-        "Apna project idea, coding task, ya code yahan likhein:",
+        "Message AI Agents...",
         height=120,
-        placeholder="Example: Ek Python FastAPI app banao jo user registration aur JWT login handle kare..."
+        placeholder="Apna project idea, coding task, ya code yahan likhein..."
     )
 
-    if st.button("⚡ Run AI Agents", type="primary"):
+    if st.button("Send ↑", type="primary"):
         if not task_input.strip():
             st.warning("Kripya pehle koi task ya code likhein!")
         else:
@@ -222,10 +210,6 @@ elif page == "AI Agents":
                 st.error(f"Gemini API Error: {e}")
 
 elif page == "Live Testing":
-    st.markdown("""
-    <div class="hero-glow" style="padding:20px 24px;">
-      <div style="font-size:25px;font-weight:800;margin-bottom:4px;">💻 Live Coding Test</div>
-      <div style="color:#94a3b8;font-size:13.5px;">HackerRank-style proctored workspace.</div>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown("## 💻 Live Coding Test")
+    st.caption("HackerRank-style proctored workspace.")
     st.info("Yahan aapka HackerRank-style workspace ready hai.")
