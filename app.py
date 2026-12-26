@@ -37,7 +37,7 @@ def go(p):
 
 with st.sidebar:
     st.markdown("<div style='text-align:center'><h2>👑 DK AI Studio</h2><p style='color:#a78bfa;font-size:0.8rem'>Build • Create • Innovate</p></div>", unsafe_allow_html=True)
-    for label, target in [("🏠 Home","Home"),("⚡ AI Command Center","AI Command Center"),("🤖 AI Agents","AI Agents"),("🧱 Project Builder","Project Builder"),("💻 Code Generator","Code Generator"),("▶️ Live Testing","Live Testing"),("🕒 Project History","Project History"),("🛡️ Security & Audit","Security & Audit"),("⚙️ Settings","Settings")]:
+    for label, target in [("🏠 Home","Home"),("⚡ AI Command Center","AI Command Center"),("🤖 AI Agents","AI Agents"),("🧱 Project Builder","Project Builder"),("💻 Code Generator","Code Generator"),("▶️ Live Testing","Live Testing"),("🤖 AI Robot Live Test","AI Robot Live Test"),("🕒 Project History","Project History"),("🛡️ Security & Audit","Security & Audit"),("⚙️ Settings","Settings")]:
         if st.button(label, key=f"nav_{target}", type="primary" if st.session_state.page==target else "secondary", use_container_width=True): go(target)
     st.divider()
     st.success("∞ 100% Free Forever\nNo Login • No Subscription")
@@ -173,3 +173,77 @@ elif page == "Settings":
     st.toggle("Zero-warning pytest mode", True)
     st.toggle("Include static gate logs", True)
     st.success("Settings active.")
+
+elif page == "AI Robot Live Test":
+    import streamlit.components.v1 as _components
+    st.markdown("## 🤖 Human-Like AI Robot Live Test")
+    st.caption("Yeh AI Robot insaan ki tarah blink karega, muskurayega aur bolkar tumse live test lega.")
+    _qs = [
+        {"q": "Namaste! Main hoon DK AI Robot. Chalo shuru karte hain — agar square(4) call karein to output kya hoga?", "ans": "16", "hint": "4 multiplied by 4"},
+        {"q": "Badhiya! Ab batao, even numbers 2 aur 4 ke squares ka sum (2² + 4²) kya hota hai?", "ans": "20", "hint": "4 + 16"},
+        {"q": "Shabash! Python mein race condition rokne ke liye threading ka kaun-sa object lagate hain?", "ans": "lock", "hint": "threading.____()"},
+        {"q": "Bahut acche! ledger.py se inline assert hatane par Bandit ki kaun-si warning band hoti hai?", "ans": "b101", "hint": "B10_"},
+        {"q": "Aakhiri sawal! Decimal mein NaN ya Infinity check karne ka method kaun-sa hai?", "ans": "is_finite", "hint": "amt.is_____()"},
+    ]
+    if "bot_idx" not in st.session_state: st.session_state.bot_idx = 0
+    if "bot_score" not in st.session_state: st.session_state.bot_score = 0
+    if "bot_mood" not in st.session_state: st.session_state.bot_mood = "idle"
+    if "bot_msg" not in st.session_state: st.session_state.bot_msg = _qs[0]["q"]
+    idx = st.session_state.bot_idx
+    mood = st.session_state.bot_mood
+    speak_text = st.session_state.bot_msg.replace("'", "").replace('"', "")
+    eye_color = "#34d399" if mood == "happy" else ("#f87171" if mood == "sad" else "#38bdf8")
+    _components.html(f"""
+    <div style="display:flex;align-items:center;gap:24px;background:linear-gradient(135deg,#120b2e,#091e3a);border:1px solid rgba(56,189,248,0.4);border-radius:20px;padding:18px 24px;font-family:sans-serif;color:#fff;">
+      <div style="position:relative;width:110px;height:125px;flex-shrink:0;animation:float 3s ease-in-out infinite;">
+        <div style="width:100px;height:90px;margin:0 auto;background:linear-gradient(145deg,#e2e8f0,#94a3b8);border-radius:36px 36px 28px 28px;border:3px solid {eye_color};box-shadow:0 0 22px {eye_color}66;position:relative;">
+          <div style="width:80px;height:42px;background:#0f172a;border-radius:18px;position:absolute;top:18px;left:7px;display:flex;justify-content:space-around;align-items:center;">
+            <div style="width:16px;height:16px;background:{eye_color};border-radius:50%;box-shadow:0 0 12px {eye_color};animation:blink 4s infinite;"></div>
+            <div style="width:16px;height:16px;background:{eye_color};border-radius:50%;box-shadow:0 0 12px {eye_color};animation:blink 4s infinite;"></div>
+          </div>
+          <div style="width:36px;height:8px;background:#0f172a;border-radius:999px;position:absolute;bottom:14px;left:29px;overflow:hidden;display:flex;justify-content:center;align-items:center;">
+            <div style="width:26px;height:4px;background:{eye_color};border-radius:999px;animation:talk 0.45s ease-in-out infinite alternate;"></div>
+          </div>
+        </div>
+        <div style="width:44px;height:20px;background:#475569;margin:-2px auto 0;border-radius:0 0 14px 14px;"></div>
+      </div>
+      <div style="flex:1;">
+        <div style="font-size:0.8rem;color:{eye_color};font-weight:700;letter-spacing:1px;">● DK AI ROBOT — LIVE</div>
+        <div style="font-size:1.1rem;margin:6px 0 12px 0;line-height:1.4;">{st.session_state.bot_msg}</div>
+        <button onclick="const u=new SpeechSynthesisUtterance('{speak_text}');u.lang='hi-IN';u.rate=1.0;speechSynthesis.cancel();speechSynthesis.speak(u);"
+          style="background:{eye_color};color:#050312;border:none;padding:8px 16px;border-radius:999px;font-weight:700;cursor:pointer;">
+          🔊 Robot se Suno
+        </button>
+      </div>
+    </div>
+    <style>
+      @keyframes float {{ 0%,100%{{transform:translateY(0px);}} 50%{{transform:translateY(-6px);}} }}
+      @keyframes blink {{ 0%,92%,100%{{transform:scaleY(1);}} 96%{{transform:scaleY(0.1);}} }}
+      @keyframes talk {{ 0%{{width:10px;opacity:0.6;}} 100%{{width:30px;opacity:1;}} }}
+    </style>
+    """, height=175)
+    if idx < len(_qs):
+        item = _qs[idx]
+        u_ans = st.text_input("Apna jawab yahan likho:", key=f"bot_ans_{idx}")
+        c1, c2, c3 = st.columns(3)
+        if c1.button("Submit Answer", type="primary", use_container_width=True):
+            if item["ans"] in u_ans.strip().lower():
+                st.session_state.bot_score += 1
+                st.session_state.bot_mood = "happy"
+                next_msg = f"Shabash! Sahi jawab! Score: {st.session_state.bot_score}/{idx+1}."
+            else:
+                st.session_state.bot_mood = "sad"
+                next_msg = f"Arre koi baat nahi, sahi jawab '{item['ans']}' tha."
+            st.session_state.history.append({"time": datetime.datetime.now().strftime("%H:%M:%S"), "action": "AI Robot Test", "detail": f"Q{idx+1} -> Score {st.session_state.bot_score}"})
+            st.session_state.bot_idx += 1
+            st.session_state.bot_msg = (next_msg + " Agla sawal: " + _qs[st.session_state.bot_idx]["q"]) if st.session_state.bot_idx < len(_qs) else f"Test poora hua! Final score: {st.session_state.bot_score}/{len(_qs)}."
+            st.rerun()
+        if c2.button("Hint lo", use_container_width=True):
+            st.session_state.bot_msg = f"Chhota sa hint: {item['hint']}"
+            st.rerun()
+        if c3.button("Restart Test", use_container_width=True):
+            st.session_state.bot_idx = 0; st.session_state.bot_score = 0; st.session_state.bot_mood = "idle"; st.session_state.bot_msg = _qs[0]["q"]; st.rerun()
+    else:
+        st.success(f"🎉 Final Score: **{st.session_state.bot_score}/{len(_qs)}**")
+        if st.button("Fir se Test do", type="primary"):
+            st.session_state.bot_idx = 0; st.session_state.bot_score = 0; st.session_state.bot_mood = "idle"; st.session_state.bot_msg = _qs[0]["q"]; st.rerun()
