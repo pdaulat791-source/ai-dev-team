@@ -7,56 +7,65 @@ st.markdown("""
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
   html, body, [class*="css"] { font-family: 'Inter', system-ui, sans-serif; }
-  .stApp { background-color: #212121; color: #ececec; }
+
+  /* Exact ChatGPT Mobile AMOLED Black Theme */
+  .stApp { background-color: #000000 !important; color: #f5f5f5 !important; }
   #MainMenu, footer { visibility: hidden; }
   header[data-testid="stHeader"] { background: transparent !important; }
-  .block-container { padding-top: 2rem; max-width: 820px; }
+  .block-container { padding-top: 1.5rem; max-width: 780px; }
 
-  /* ChatGPT Exact Matte Dark Sidebar */
+  /* Sidebar: #171717 Charcoal */
   section[data-testid="stSidebar"] {
     background-color: #171717 !important;
-    border-right: 1px solid #2f2f2f;
+    border-right: 1px solid #262626;
   }
   section[data-testid="stSidebar"] * { color: #ececec !important; }
-  .gpt-brand { font-size: 16px; font-weight: 700; color: #ffffff !important; padding: 6px 4px 14px 4px; letter-spacing: -0.2px; }
+  .cg-brand { font-size: 22px; font-weight: 700; color: #ffffff !important; padding: 6px 4px 16px 4px; }
   section[data-testid="stSidebar"] div[role="radiogroup"] { gap: 4px; }
   section[data-testid="stSidebar"] div[role="radiogroup"] label {
-    background: transparent; border: none; border-radius: 8px;
-    padding: 9px 12px; font-size: 13.5px; font-weight: 500; width: 100%; transition: 0.15s;
+    background: transparent !important; border: none !important; border-radius: 10px;
+    padding: 10px 12px; font-size: 14.5px; font-weight: 500; width: 100%; transition: 0.15s;
   }
-  section[data-testid="stSidebar"] div[role="radiogroup"] label:hover { background-color: #212121; }
+  section[data-testid="stSidebar"] div[role="radiogroup"] label:hover { background-color: #212121 !important; }
   section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) {
-    background-color: #2f2f2f !important; color: #ffffff !important; font-weight: 600;
+    background-color: #2a2a2a !important; color: #ffffff !important; font-weight: 600;
   }
 
-  /* ChatGPT Clean Cards & Pills */
-  .gpt-center-title { font-size: 28px; font-weight: 600; text-align: center; color: #ececec; margin: 28px 0 8px 0; }
-  .gpt-center-sub { font-size: 14px; text-align: center; color: #9b9b9b; margin-bottom: 28px; }
-  .gpt-box {
-    background: #2f2f2f; border: 1px solid #3f3f3f; border-radius: 14px;
-    padding: 16px 18px; margin-bottom: 12px;
+  /* Bottom Sidebar Chat Pill + DP Avatar */
+  .cg-bottom-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 24px; padding-top: 14px; border-top: 1px solid #262626; }
+  .cg-dp {
+    width: 36px; height: 36px; border-radius: 50%; background: #f59e0b; color: #000000 !important;
+    font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center;
   }
-  .gpt-box-title { font-size: 14px; font-weight: 600; color: #ffffff; margin-bottom: 4px; }
-  .gpt-box-desc { font-size: 12.5px; color: #b4b4b4; }
 
-  /* Inputs & Buttons */
+  /* Pill Buttons */
+  .stButton > button {
+    background-color: #212121 !important; color: #ffffff !important;
+    border: 1px solid #333333 !important; border-radius: 999px !important;
+    font-weight: 500 !important; padding: 8px 18px !important;
+  }
+  .stButton > button:hover { background-color: #2f2f2f !important; border-color: #444 !important; }
+  .stButton > button[kind="primary"] {
+    background-color: #3b82f6 !important; color: #ffffff !important;
+    border: none !important; border-radius: 999px !important; font-weight: 600 !important;
+  }
+  .stButton > button[kind="primary"]:hover { background-color: #2563eb !important; }
+
+  /* Pill Input Box */
   .stApp label, .stApp label p, .stApp div[data-testid="stRadio"] label, .stApp div[data-testid="stRadio"] p, .stApp div[data-testid="stWidgetLabel"] p {
-    color: #ececec !important; font-weight: 500 !important;
+    color: #f5f5f5 !important; font-weight: 500 !important;
   }
   .stApp textarea, .stApp input, .stApp div[data-baseweb="select"] > div {
-    background-color: #2f2f2f !important; color: #ececec !important;
-    border: 1px solid #424242 !important; border-radius: 14px !important;
+    background-color: #1f1f1f !important; color: #f5f5f5 !important;
+    border: 1px solid #333333 !important; border-radius: 22px !important; padding: 12px 16px !important;
   }
-  .stApp textarea::placeholder { color: #9b9b9b !important; }
-  .stButton > button {
-    background: #2f2f2f !important; color: #ececec !important; border: 1px solid #424242 !important;
-    border-radius: 10px !important; font-weight: 500 !important; padding: 8px 16px !important;
+  .stApp textarea::placeholder { color: #8e8e8e !important; }
+
+  /* Top Upgrade Pill Look */
+  .cg-pill-top {
+    display: inline-block; background: #1f2937; color: #93c5fd; border: 1px solid #374151;
+    border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 600; margin-bottom: 18px;
   }
-  .stButton > button:hover { background: #3f3f3f !important; border-color: #555 !important; }
-  .stButton > button[kind="primary"] {
-    background: #ffffff !important; color: #000000 !important; border: none !important; font-weight: 600 !important;
-  }
-  .stButton > button[kind="primary"]:hover { background: #e5e5e5 !important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -65,11 +74,7 @@ if "nav_page" not in st.session_state:
     st.session_state.nav_page = "Overview"
 
 with st.sidebar:
-    st.markdown('<div class="gpt-brand">✦ DK AI Studio</div>', unsafe_allow_html=True)
-    if st.button("＋  New Agent Task", use_container_width=True):
-        st.session_state.nav_page = "AI Agents"
-        st.rerun()
-    st.markdown("<div style='height:10px;'></div>", unsafe_allow_html=True)
+    st.markdown('<div class="cg-brand">DK AI Studio</div>', unsafe_allow_html=True)
     selected = st.radio(
         "Navigation",
         PAGES,
@@ -79,36 +84,102 @@ with st.sidebar:
     if selected != st.session_state.nav_page:
         st.session_state.nav_page = selected
         st.rerun()
-    st.markdown("---")
-    st.caption("Powered by Gemini 2.5 Flash")
+
+    st.markdown("<div style='height:20px;'></div>", unsafe_allow_html=True)
+    c1, c2 = st.columns([2.2, 1])
+    with c1:
+        if st.button("✎  Chat", type="primary", use_container_width=True):
+            st.session_state.nav_page = "AI Agents"
+            st.rerun()
+    with c2:
+        st.markdown('<div class="cg-dp">DP</div>', unsafe_allow_html=True)
 
 page = st.session_state.nav_page
 
 if page == "Overview":
-    st.markdown('<div class="gpt-center-title">What can I help with?</div>', unsafe_allow_html=True)
-    st.markdown('<div class="gpt-center-sub">DK AI Studio • Clean ChatGPT-style workspace powered by Gemini API</div>', unsafe_allow_html=True)
-
-    c1, c2 = st.columns(2)
-    with c1:
-        st.markdown('<div class="gpt-box"><div class="gpt-box-title">🤖 AI Agents</div><div class="gpt-box-desc">Architect → Coder → Reviewer → Tester pipeline with Gemini 2.5 Flash</div></div>', unsafe_allow_html=True)
-        if st.button("Open AI Agents", use_container_width=True, type="primary"):
+    st.markdown('<div class="cg-pill-top">✦ Gemini 2.5 Flash</div>', unsafe_allow_html=True)
+    st.markdown("<div style='height:22vh;'></div>", unsafe_allow_html=True)
+    quick_prompt = st.text_input("Ask DK AI", placeholder="Ask DK AI anything...", label_visibility="collapsed")
+    if st.button("Ask ↑", type="primary"):
+        if quick_prompt.strip():
+            st.session_state.prefill_task = quick_prompt
             st.session_state.nav_page = "AI Agents"
             st.rerun()
-    with c2:
-        st.markdown('<div class="gpt-box"><div class="gpt-box-title">🎥 Live AI Avatar (Anam)</div><div class="gpt-box-desc">Real-time video & voice AI technical interviewer</div></div>', unsafe_allow_html=True)
-        if st.button("Open Live Avatar", use_container_width=True):
-            st.session_state.nav_page = "Live AI Avatar (Anam)"
-            st.rerun()
 
-    st.markdown("<div style='height:10px;'></div>", unsafe_allow_html=True)
-    st.markdown('<div class="gpt-box"><div class="gpt-box-title">💻 Live Testing Workspace</div><div class="gpt-box-desc">HackerRank-style proctored coding environment</div></div>', unsafe_allow_html=True)
-    if st.button("Start Live Test", use_container_width=True):
-        st.session_state.nav_page = "Live Testing"
-        st.rerun()
+elif page == "AI Agents":
+    st.markdown('<div class="cg-pill-top">✦ AI Agents • Gemini 2.5 Flash</div>', unsafe_allow_html=True)
+
+    api_key = st.secrets.get("GEMINI_API_KEY") or st.secrets.get("GOOGLE_API_KEY")
+    if not api_key:
+        st.error("⚠️ Streamlit Secrets mein GEMINI_API_KEY (ya GOOGLE_API_KEY) nahi mili!")
+        st.stop()
+
+    def call_gemini(system_role, user_prompt):
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key.strip()}"
+        payload = {"contents": [{"parts": [{"text": f"Role: {system_role}\n\nTask:\n{user_prompt}"}]}]}
+        r = requests.post(url, json=payload, timeout=60)
+        r.raise_for_status()
+        return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+
+    mode = st.radio("Mode", ["Full Team Pipeline (All 4 Agents)", "Single Agent Mode"], horizontal=True)
+    if mode == "Single Agent Mode":
+        selected_agent = st.selectbox("Choose Agent", ["Architect Agent", "Coder Agent", "Reviewer Agent", "Tester Agent"])
+
+    default_text = st.session_state.pop("prefill_task", "")
+    task_input = st.text_area("Message", value=default_text, height=110, placeholder="+ Ask DK AI...", label_visibility="collapsed")
+
+    if st.button("Send ↑", type="primary"):
+        if not task_input.strip():
+            st.warning("Pehle koi task ya code likhein!")
+        else:
+            roles = {
+                "Architect Agent": "You are a Senior Software Architect. Design a clean system architecture, folder structure, tech stack, and step-by-step plan.",
+                "Coder Agent": "You are a Principal Software Engineer. Write clean, production-ready, well-commented code.",
+                "Reviewer Agent": "You are a Security & Code Reviewer. Identify bugs, edge cases, security risks, and exact fixes.",
+                "Tester Agent": "You are a QA Automation Engineer. Write comprehensive unit tests (pytest) and edge-case scenarios."
+            }
+            results = {}
+            prog = st.progress(0)
+            status = st.empty()
+            try:
+                if mode == "Full Team Pipeline (All 4 Agents)":
+                    status.info("Architect Agent...")
+                    results["Architect"] = call_gemini(roles["Architect Agent"], task_input)
+                    prog.progress(25)
+
+                    status.info("Coder Agent...")
+                    results["Coder"] = call_gemini(roles["Coder Agent"], f"User Task:\n{task_input}\n\nArchitecture:\n{results['Architect']}")
+                    prog.progress(50)
+
+                    status.info("Reviewer Agent...")
+                    results["Reviewer"] = call_gemini(roles["Reviewer Agent"], f"User Task:\n{task_input}\n\nCode:\n{results['Coder']}")
+                    prog.progress(75)
+
+                    status.info("Tester Agent...")
+                    results["Tester"] = call_gemini(roles["Tester Agent"], f"User Task:\n{task_input}\n\nCode:\n{results['Coder']}")
+                    prog.progress(100)
+                    status.success("Done!")
+
+                    t1, t2, t3, t4 = st.tabs(["Architect", "Coder", "Reviewer", "Tester"])
+                    with t1: st.markdown(results["Architect"])
+                    with t2: st.markdown(results["Coder"])
+                    with t3: st.markdown(results["Reviewer"])
+                    with t4: st.markdown(results["Tester"])
+
+                    full_md = "\n\n---\n\n".join([f"# {k} Agent\n\n{v}" for k, v in results.items()])
+                    st.download_button("Download Report (.md)", full_md, file_name="dk_ai_agents_report.md", mime="text/markdown")
+                else:
+                    status.info(f"{selected_agent}...")
+                    out = call_gemini(roles[selected_agent], task_input)
+                    prog.progress(100)
+                    status.success("Done!")
+                    st.markdown(out)
+                    st.download_button("Download Output (.md)", out, file_name="agent_output.md", mime="text/markdown")
+            except Exception as e:
+                st.error(f"Gemini API Error: {e}")
 
 elif page == "Live AI Avatar (Anam)":
-    st.markdown("## 🎥 Live AI Interviewer (Anam.ai)")
-    st.caption("Real-time video aur aawaz ke saath AI mock interview.")
+    st.markdown('<div class="cg-pill-top">✦ Live AI Avatar (Anam.ai)</div>', unsafe_allow_html=True)
     if st.button("Start Live Interview", type="primary"):
         if "ANAM_API_KEY" not in st.secrets:
             st.error("ANAM_API_KEY Streamlit Secrets mein nahi mili!")
@@ -133,83 +204,6 @@ elif page == "Live AI Avatar (Anam)":
             except Exception as e:
                 st.error(f"Anam connect error: {e}")
 
-elif page == "AI Agents":
-    st.markdown("## 🤖 AI Agents")
-    st.caption("Powered by Gemini 2.5 Flash • Full Team Pipeline or Single Agent Mode")
-
-    api_key = st.secrets.get("GEMINI_API_KEY") or st.secrets.get("GOOGLE_API_KEY")
-    if not api_key:
-        st.error("⚠️ Streamlit Secrets mein GEMINI_API_KEY (ya GOOGLE_API_KEY) nahi mili!")
-        st.stop()
-
-    def call_gemini(system_role, user_prompt):
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key.strip()}"
-        payload = {"contents": [{"parts": [{"text": f"Role: {system_role}\n\nTask:\n{user_prompt}"}]}]}
-        r = requests.post(url, json=payload, timeout=60)
-        r.raise_for_status()
-        return r.json()["candidates"][0]["content"]["parts"][0]["text"]
-
-    mode = st.radio("Mode", ["🚀 Full Team Pipeline (All 4 Agents)", "🎯 Single Agent Mode"], horizontal=True)
-    if mode == "🎯 Single Agent Mode":
-        selected_agent = st.selectbox("Choose Agent", ["Architect Agent", "Coder Agent", "Reviewer Agent", "Tester Agent"])
-
-    task_input = st.text_area(
-        "Message AI Agents...",
-        height=120,
-        placeholder="Apna project idea, coding task, ya code yahan likhein..."
-    )
-
-    if st.button("Send ↑", type="primary"):
-        if not task_input.strip():
-            st.warning("Kripya pehle koi task ya code likhein!")
-        else:
-            roles = {
-                "Architect Agent": "You are a Senior Software Architect. Design a clean system architecture, folder structure, tech stack, and step-by-step plan.",
-                "Coder Agent": "You are a Principal Software Engineer. Write clean, production-ready, well-commented code.",
-                "Reviewer Agent": "You are a Security & Code Reviewer. Identify bugs, edge cases, security risks, and exact fixes.",
-                "Tester Agent": "You are a QA Automation Engineer. Write comprehensive unit tests (pytest) and edge-case scenarios."
-            }
-            results = {}
-            prog = st.progress(0)
-            status = st.empty()
-            try:
-                if mode == "🚀 Full Team Pipeline (All 4 Agents)":
-                    status.info("🏗️ Architect Agent kaam kar raha hai...")
-                    results["Architect"] = call_gemini(roles["Architect Agent"], task_input)
-                    prog.progress(25)
-
-                    status.info("💻 Coder Agent code likh raha hai...")
-                    results["Coder"] = call_gemini(roles["Coder Agent"], f"User Task:\n{task_input}\n\nArchitecture:\n{results['Architect']}")
-                    prog.progress(50)
-
-                    status.info("🔍 Reviewer Agent bugs aur security check kar raha hai...")
-                    results["Reviewer"] = call_gemini(roles["Reviewer Agent"], f"User Task:\n{task_input}\n\nCode:\n{results['Coder']}")
-                    prog.progress(75)
-
-                    status.info("🧪 Tester Agent test cases bana raha hai...")
-                    results["Tester"] = call_gemini(roles["Tester Agent"], f"User Task:\n{task_input}\n\nCode:\n{results['Coder']}")
-                    prog.progress(100)
-                    status.success("✅ Chaaron Agents ne kaam poora kar diya!")
-
-                    t1, t2, t3, t4 = st.tabs(["🏗️ Architect", "💻 Coder", "🔍 Reviewer", "🧪 Tester"])
-                    with t1: st.markdown(results["Architect"])
-                    with t2: st.markdown(results["Coder"])
-                    with t3: st.markdown(results["Reviewer"])
-                    with t4: st.markdown(results["Tester"])
-
-                    full_md = "\n\n---\n\n".join([f"# {k} Agent\n\n{v}" for k, v in results.items()])
-                    st.download_button("📥 Download Full Report (.md)", full_md, file_name="dk_ai_agents_report.md", mime="text/markdown")
-                else:
-                    status.info(f"⚡ {selected_agent} kaam kar raha hai...")
-                    out = call_gemini(roles[selected_agent], task_input)
-                    prog.progress(100)
-                    status.success(f"✅ {selected_agent} Done!")
-                    st.markdown(out)
-                    st.download_button("📥 Download Output (.md)", out, file_name="agent_output.md", mime="text/markdown")
-            except Exception as e:
-                st.error(f"Gemini API Error: {e}")
-
 elif page == "Live Testing":
-    st.markdown("## 💻 Live Coding Test")
-    st.caption("HackerRank-style proctored workspace.")
+    st.markdown('<div class="cg-pill-top">✦ Live Coding Test</div>', unsafe_allow_html=True)
     st.info("Yahan aapka HackerRank-style workspace ready hai.")
