@@ -182,7 +182,7 @@ elif page == "Live AI Avatar":
                         },
                         json={
                             "personaConfig": {
-                                "personaId": anam_persona_id,
+                                "name": "PM Interview Coach", "avatarId": "071b0286-4cce-4808-bee2-e642f1062de3", "voiceId": "de23e340-1416-4dd8-977d-065a7ca11697", "llmId": "a7cf662c-2ace-4de1-a21e-ef0fbf144bb7", "systemPrompt": "You are a helpful, professional Product Management Interview Coach. Ask concise mock interview questions and give constructive feedback."
                             }
                         },
                         timeout=15,
@@ -390,3 +390,4 @@ elif page == "AI Robot Live Test":
 
         total_score = st.session_state.he_code_score + st.session_state.he_viva_score
         st.metric("Final Scorecard", f"{total_score} / 100")
+
