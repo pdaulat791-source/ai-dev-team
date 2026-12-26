@@ -394,6 +394,7 @@ elif page == "AI Robot Live Test":
 
 
 
+
 # ==========================================================
 # 💻 HackerRank-Style Live Coding Workspace (Auto Anti-Cheat)
 # ==========================================================
@@ -412,10 +413,12 @@ _hr_html = r"""<!DOCTYPE html>
   .timer { background: #1e293b; color: #38bdf8; font-size: 11px; font-weight: 700; padding: 6px 4px; border-radius: 6px; text-align: center; width: 54px; }
   .q-btn { width: 38px; height: 38px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #94a3b8; font-weight: 700; cursor: pointer; font-size: 13px; }
   .q-btn.active { background: #0ea5e9; color: #fff; border-color: #38bdf8; }
-  .prob-pane { width: 38%; background: #f8fafc; color: #1e293b; padding: 20px; overflow-y: auto; border-right: 1px solid #cbd5e1; }
+  .prob-pane { width: 42%; background: #f8fafc; color: #1e293b; padding: 20px; overflow-y: auto; border-right: 1px solid #cbd5e1; }
   .prob-pane h2 { font-size: 18px; color: #0f172a; margin-bottom: 10px; }
-  .prob-pane p { font-size: 13.5px; line-height: 1.55; margin-bottom: 8px; color: #334155; }
-  .prob-pane pre { background: #e2e8f0; padding: 10px; border-radius: 6px; font-size: 12px; overflow-x: auto; margin: 10px 0; color: #0f172a; }
+  .prob-pane h4 { font-size: 13px; color: #0f172a; margin-top: 12px; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .prob-pane p, .prob-pane li { font-size: 13px; line-height: 1.5; margin-bottom: 6px; color: #334155; }
+  .prob-pane ul { padding-left: 18px; }
+  .prob-pane pre { background: #e2e8f0; padding: 8px 10px; border-radius: 6px; font-size: 12px; overflow-x: auto; margin: 6px 0; color: #0f172a; }
   .cheat-pill { margin-top: 14px; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
   .cheat-pill.warn { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
   .code-pane { flex: 1; display: flex; flex-direction: column; background: #1e1e1e; }
@@ -475,8 +478,8 @@ _hr_html = r"""<!DOCTYPE html>
   const questions = [
     {
       title: "1. Two Sum",
-      desc: "<p>Given an array of integers <code>nums</code> and an integer <code>target</code>, return indices of the two numbers such that they add up to <code>target</code>.</p><pre>Input: nums = [2,7,11,15], target = 9\nOutput: [0,1]</pre>",
-      starter: "function solve(nums, target) {\n  for (let i = 0; i < nums.length; i++) {\n    for (let j = i + 1; j < nums.length; j++) {\n      if (nums[i] + nums[j] === target) return [i, j];\n    }\n  }\n  return [];\n}",
+      desc: "<p>Given an array of integers <code>nums</code> and an integer <code>target</code>, return the indices of the two distinct numbers such that they add up to <code>target</code>.</p><h4>Function Description</h4><p>Complete the function <code>solve(nums, target)</code> in the editor.</p><h4>Constraints</h4><ul><li>2 &le; nums.length &le; 10<sup>4</sup></li><li>-10<sup>9</sup> &le; nums[i], target &le; 10<sup>9</sup></li></ul><h4>Sample Case 0</h4><pre>Input: nums = [2, 7, 11, 15], target = 9\nOutput: [0, 1]</pre><p><b>Explanation:</b> nums[0] + nums[1] = 2 + 7 = 9, so return [0, 1].</p><h4>Sample Case 1</h4><pre>Input: nums = [3, 2, 4], target = 6\nOutput: [1, 2]</pre>",
+      starter: "/*\n * Complete the 'solve' function below.\n *\n * The function is expected to return an INTEGER_ARRAY.\n * The function accepts following parameters:\n *  1. INTEGER_ARRAY nums\n *  2. INTEGER target\n */\nfunction solve(nums, target) {\n    // Write your code here\n\n}",
       tests: [
         { args: [[2,7,11,15], 9], exp: "[0,1]" },
         { args: [[3,2,4], 6], exp: "[1,2]" },
@@ -485,8 +488,8 @@ _hr_html = r"""<!DOCTYPE html>
     },
     {
       title: "2. Palindrome Check",
-      desc: "<p>Write a function <code>solve(s)</code> that returns <code>true</code> if string <code>s</code> is a palindrome (case-insensitive), else <code>false</code>.</p><pre>Input: 'RaceCar'\nOutput: true</pre>",
-      starter: "function solve(s) {\n  const clean = s.toLowerCase();\n  return clean === clean.split('').reverse().join('');\n}",
+      desc: "<p>A string is a palindrome if it reads the same forward and backward (ignoring case). Check whether the given string <code>s</code> is a palindrome.</p><h4>Function Description</h4><p>Complete the function <code>solve(s)</code> in the editor. Return <code>true</code> or <code>false</code>.</p><h4>Constraints</h4><ul><li>1 &le; s.length &le; 10<sup>5</sup></li><li>String contains only English letters.</li></ul><h4>Sample Case 0</h4><pre>Input: s = 'RaceCar'\nOutput: true</pre><h4>Sample Case 1</h4><pre>Input: s = 'hello'\nOutput: false</pre>",
+      starter: "/*\n * Complete the 'solve' function below.\n *\n * The function is expected to return a BOOLEAN.\n * The function accepts STRING s as parameter.\n */\nfunction solve(s) {\n    // Write your code here\n\n}",
       tests: [
         { args: ["madam"], exp: "true" },
         { args: ["RaceCar"], exp: "true" },
@@ -495,8 +498,8 @@ _hr_html = r"""<!DOCTYPE html>
     },
     {
       title: "3. Fibonacci Modulo",
-      desc: "<p>Return the <code>n</code>-th Fibonacci number modulo <code>1000000007</code>.</p><pre>fib(1) = 1, fib(2) = 1\nfib(5) = 5, fib(7) = 13</pre>",
-      starter: "function solve(n) {\n  const mod = 1000000007;\n  let a = 1, b = 1;\n  for (let i = 3; i <= n; i++) {\n    let c = (a + b) % mod;\n    a = b; b = c;\n  }\n  return b;\n}",
+      desc: "<p>A Fibonacci sequence is defined as: <code>fib(1) = 1</code>, <code>fib(2) = 1</code>, and <code>fib(n) = (fib(n-1) + fib(n-2)) % (10^9 + 7)</code> for <code>n &gt; 2</code>.</p><h4>Function Description</h4><p>Complete the function <code>solve(n)</code> to return the <code>n</code>-th Fibonacci number modulo <code>1000000007</code>.</p><h4>Constraints</h4><ul><li>1 &le; n &le; 10<sup>6</sup></li></ul><h4>Sample Case 0</h4><pre>Input: n = 5\nOutput: 5</pre><h4>Sample Case 1</h4><pre>Input: n = 7\nOutput: 13</pre>",
+      starter: "/*\n * Complete the 'solve' function below.\n *\n * The function is expected to return an INTEGER.\n * The function accepts INTEGER n as parameter.\n */\nfunction solve(n) {\n    // Write your code here\n\n}",
       tests: [
         { args: [5], exp: "5" },
         { args: [7], exp: "13" },
