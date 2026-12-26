@@ -116,16 +116,99 @@ elif page == "Live AI Avatar (Anam)":
                 st.error(f"Anam connect error: {e}")
 
 elif page == "AI Agents":
-    st.title("🤖 AI Development Agents")
-    st.write("Aapki multi-agent development team ek hi clean dashboard par:")
-    c1, c2 = st.columns(2)
-    with c1:
-        st.markdown('<div class="dk-card"><b style="color:#60a5fa;font-size:16px;">🏗️ Architect Agent</b><p style="color:#94a3b8;font-size:13px;margin-top:6px;">Project ka system design, folder structure aur technical blueprint taiyar karta hai.</p></div>', unsafe_allow_html=True)
-        st.markdown('<div class="dk-card"><b style="color:#60a5fa;font-size:16px;">🔍 Reviewer Agent</b><p style="color:#94a3b8;font-size:13px;margin-top:6px;">Code quality, bugs, edge cases aur security vulnerabilities check karta hai.</p></div>', unsafe_allow_html=True)
-    with c2:
-        st.markdown('<div class="dk-card"><b style="color:#60a5fa;font-size:16px;">💻 Coder Agent</b><p style="color:#94a3b8;font-size:13px;margin-top:6px;">Blueprint ke hisaab se clean aur production-ready code generate karta hai.</p></div>', unsafe_allow_html=True)
-        st.markdown('<div class="dk-card"><b style="color:#60a5fa;font-size:16px;">🧪 Tester Agent</b><p style="color:#94a3b8;font-size:13px;margin-top:6px;">Test cases run karke code ki reliability aur correctness verify karta hai.</p></div>', unsafe_allow_html=True)
+    st.markdown("""
+    <div class="hero-glow" style="padding:20px 24px;">
+      <div style="font-size:26px;font-weight:800;margin-bottom:4px;">🤖 AI Development Agents</div>
+      <div style="color:#94a3b8;font-size:13.5px;">Powered by Gemini • Full Multi-Agent Pipeline (Architect → Coder → Reviewer → Tester)</div>
+    </div>
+    """, unsafe_allow_html=True)
 
+    api_key = st.secrets.get("GEMINI_API_KEY") or st.secrets.get("GOOGLE_API_KEY")
+    if not api_key:
+        st.error("⚠️ Streamlit Secrets mein GEMINI_API_KEY (ya GOOGLE_API_KEY) nahi mili! Kripya add karein.")
+        st.stop()
+
+    def call_gemini(system_role, user_prompt):
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key.strip()}"
+        payload = {
+            "contents": [{
+                "parts": [{"text": f"Role: {system_role}\n\nTask:\n{user_prompt}"}]
+            }]
+        }
+        r = requests.post(url, json=payload, timeout=60)
+        r.raise_for_status()
+        data = r.json()
+        return data["candidates"][0]["content"]["parts"][0]["text"]
+
+    mode = st.radio(
+        "Select Mode",
+        ["🚀 Full Team Pipeline (All 4 Agents)", "🎯 Single Agent Mode"],
+        horizontal=True
+    )
+
+    if mode == "🎯 Single Agent Mode":
+        selected_agent = st.selectbox(
+            "Choose Agent",
+            ["Architect Agent", "Coder Agent", "Reviewer Agent", "Tester Agent"]
+        )
+
+    task_input = st.text_area(
+        "Apna project idea, coding task, ya code yahan likhein:",
+        height=120,
+        placeholder="Example: Ek Python FastAPI app banao jo user registration aur JWT login handle kare..."
+    )
+
+    if st.button("⚡ Run AI Agents", type="primary"):
+        if not task_input.strip():
+            st.warning("Kripya pehle koi task ya code likhein!")
+        else:
+            roles = {
+                "Architect Agent": "You are a Senior Software Architect. Design a clean system architecture, folder structure, tech stack, and step-by-step plan. Be concise and practical.",
+                "Coder Agent": "You are a Principal Software Engineer. Write clean, production-ready, well-commented code based on the requirements and architecture.",
+                "Reviewer Agent": "You are a Security & Code Reviewer. Identify bugs, edge cases, security risks, and performance improvements. Provide exact fixes.",
+                "Tester Agent": "You are a QA Automation Engineer. Write comprehensive unit tests (e.g., pytest) and edge-case test scenarios."
+            }
+            results = {}
+            prog = st.progress(0)
+            status = st.empty()
+
+            try:
+                if mode == "🚀 Full Team Pipeline (All 4 Agents)":
+                    status.info("🏗️ Architect Agent kaam kar raha hai...")
+                    results["Architect"] = call_gemini(roles["Architect Agent"], task_input)
+                    prog.progress(25)
+
+                    status.info("💻 Coder Agent code likh raha hai...")
+                    results["Coder"] = call_gemini(roles["Coder Agent"], f"User Task:\n{task_input}\n\nArchitecture:\n{results['Architect']}")
+                    prog.progress(50)
+
+                    status.info("🔍 Reviewer Agent bugs aur security check kar raha hai...")
+                    results["Reviewer"] = call_gemini(roles["Reviewer Agent"], f"User Task:\n{task_input}\n\nCode:\n{results['Coder']}")
+                    prog.progress(75)
+
+                    status.info("🧪 Tester Agent test cases bana raha hai...")
+                    results["Tester"] = call_gemini(roles["Tester Agent"], f"User Task:\n{task_input}\n\nCode:\n{results['Coder']}")
+                    prog.progress(100)
+                    status.success("✅ Chaaron Agents ne kaam poora kar diya!")
+
+                    t1, t2, t3, t4 = st.tabs(["🏗️ Architect", "💻 Coder", "🔍 Reviewer", "🧪 Tester"])
+                    with t1: st.markdown(results["Architect"])
+                    with t2: st.markdown(results["Coder"])
+                    with t3: st.markdown(results["Reviewer"])
+                    with t4: st.markdown(results["Tester"])
+
+                    full_md = "\n\n---\n\n".join([f"# {k} Agent\n\n{v}" for k, v in results.items()])
+                    st.download_button("📥 Download Full Report (.md)", full_md, file_name="dk_ai_agents_report.md", mime="text/markdown")
+                else:
+                    status.info(f"⚡ {selected_agent} kaam kar raha hai...")
+                    out = call_gemini(roles[selected_agent], task_input)
+                    prog.progress(100)
+                    status.success(f"✅ {selected_agent} Done!")
+                    st.markdown(out)
+                    st.download_button("📥 Download Output (.md)", out, file_name="agent_output.md", mime="text/markdown")
+            except Exception as e:
+                st.error(f"Gemini API Error: {e}")
 elif page == "Live Testing":
     st.title("💻 Live Coding Test")
     st.info("Aapka HackerRank-style proctored workspace yahan ready hai.")
+
