@@ -49,8 +49,8 @@ with st.sidebar:
         ("▶️ Live Testing", "Live Testing"),
 # 
 # 
-        ("🛡️ Security & Audit", "Security & Audit"),
-        ("⚙️ Settings", "Settings"),
+#         ("🛡️ Security & Audit", "Security & Audit"),
+#         ("⚙️ Settings", "Settings"),
     ]
     for label, target in nav_items:
         if st.button(label, key=f"nav_{target}", type="primary" if st.session_state.page == target else "secondary", use_container_width=True):
@@ -149,7 +149,7 @@ if page == "Home":
         if st.button("🎥 Start Live AI Avatar (Anam)", use_container_width=True): go("Live AI Avatar")
 # 
         if st.button("▶️ Run Your Project", use_container_width=True): go("Live Testing")
-        if st.button("🐞 20-Layer Debug & Audit", use_container_width=True): go("Security & Audit")
+#         if st.button("🐞 20-Layer Debug & Audit", use_container_width=True): go("Security & Audit")
 
 elif page == "Live AI Avatar":
     st.markdown("## 🎥 Live AI Interviewer (Anam.ai)")
@@ -230,10 +230,10 @@ elif page == "AI Agents":
     st.markdown("## 🤖 AI Agents")
     st.info("Architect • Coder • 20-Layer Auditor Agents active.")
 # 
-    st.markdown("## 🕒 Project History")
+#     st.markdown("## 🕒 Project History")
     for h in reversed(st.session_state.history): st.write(f"**{h['time']}** — {h['action']}: {h['detail']}")
-    if not st.session_state.history: st.info("Abhi koi activity nahi hai.")
-elif page == "Settings":
+#     if not st.session_state.history: st.info("Abhi koi activity nahi hai.")
+# elif page == "Settings":
     st.markdown("## ⚙️ Settings")
     st.toggle("Zero-warning pytest mode", True)
     st.toggle("Include static gate logs", True)
@@ -694,5 +694,6 @@ if page == "Live Testing":
     """
     _hr_ui.html(_hr_html, height=660)
     
+
 
 
