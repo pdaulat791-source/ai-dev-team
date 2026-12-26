@@ -395,6 +395,7 @@ elif page == "AI Robot Live Test":
 
 
 
+
 # ==========================================================
 # 💻 HackerRank-Style Live Coding Workspace (Auto Anti-Cheat)
 # ==========================================================
@@ -413,6 +414,8 @@ _hr_html = r"""<!DOCTYPE html>
   .timer { background: #1e293b; color: #38bdf8; font-size: 11px; font-weight: 700; padding: 6px 4px; border-radius: 6px; text-align: center; width: 54px; }
   .q-btn { width: 38px; height: 38px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #94a3b8; font-weight: 700; cursor: pointer; font-size: 13px; }
   .q-btn.active { background: #0ea5e9; color: #fff; border-color: #38bdf8; }
+  .q-btn.done { background: #15803d; color: #fff; border-color: #22c55e; }
+  .q-btn.locked { opacity: 0.45; cursor: not-allowed; }
   .prob-pane { width: 42%; background: #f8fafc; color: #1e293b; padding: 20px; overflow-y: auto; border-right: 1px solid #cbd5e1; }
   .prob-pane h2 { font-size: 18px; color: #0f172a; margin-bottom: 10px; }
   .prob-pane h4 { font-size: 13px; color: #0f172a; margin-top: 12px; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.4px; }
@@ -442,8 +445,8 @@ _hr_html = r"""<!DOCTYPE html>
   <div class="sidebar">
     <div class="timer" id="timer">59m<br>00s</div>
     <button class="q-btn active" onclick="loadQ(0)" id="q0">1</button>
-    <button class="q-btn" onclick="loadQ(1)" id="q1">2</button>
-    <button class="q-btn" onclick="loadQ(2)" id="q2">3</button>
+    <button class="q-btn locked" onclick="loadQ(1)" id="q1">🔒</button>
+    <button class="q-btn locked" onclick="loadQ(2)" id="q2">🔒</button>
   </div>
   <div class="prob-pane">
     <h2 id="p-title"></h2>
@@ -459,9 +462,9 @@ _hr_html = r"""<!DOCTYPE html>
       <div class="lines" id="line-nums">1</div>
       <textarea id="editor" spellcheck="false" oninput="updateLines()"></textarea>
     </div>
-    <div class="console" id="console">Test Results will appear here...</div>
+    <div class="console" id="console">Pehle sawal 1 solve karke Submit karein tabhi sawal 2 unlock hoga.</div>
     <div class="bottombar">
-      <span style="font-size:12px; color:#94a3b8;">Auto Anti-Cheat Active</span>
+      <span style="font-size:12px; color:#94a3b8;">Sequential Lock + Auto Anti-Cheat</span>
       <div class="btn-group">
         <button class="btn btn-run" onclick="runTests(false)">Run Code</button>
         <button class="btn btn-test" onclick="runTests(false)">Run Tests</button>
@@ -508,11 +511,33 @@ _hr_html = r"""<!DOCTYPE html>
     }
   ];
 
-  let cur = 0, rawScore = 0, penalty = 0, tabs = 0, pastes = 0, totalViolations = 0;
+  let cur = 0, unlockedUpTo = 0, solved = [false, false, false];
+  let rawScore = 0, penalty = 0, tabs = 0, pastes = 0, totalViolations = 0;
+
+  function refreshSidebar() {
+    for (let i = 0; i < questions.length; i++) {
+      const btn = document.getElementById('q' + i);
+      btn.classList.remove('active', 'locked', 'done');
+      if (solved[i]) {
+        btn.classList.add('done');
+        btn.innerText = '✓';
+      } else if (i > unlockedUpTo) {
+        btn.classList.add('locked');
+        btn.innerText = '🔒';
+      } else {
+        btn.innerText = (i + 1).toString();
+      }
+      if (i === cur) btn.classList.add('active');
+    }
+  }
 
   function loadQ(i) {
+    if (i > unlockedUpTo) {
+      document.getElementById('console').innerHTML = "<div style='color:#fbbf24;'>🔒 Pehle sawal " + (unlockedUpTo + 1) + " ko sahi solve karke Submit karein! Uske baad hi agla sawal khulega.</div>";
+      return;
+    }
     cur = i;
-    document.querySelectorAll('.q-btn').forEach((b, idx) => b.classList.toggle('active', idx === i));
+    refreshSidebar();
     document.getElementById('p-title').innerText = questions[i].title;
     document.getElementById('p-desc').innerHTML = questions[i].desc;
     document.getElementById('editor').value = questions[i].starter;
@@ -549,8 +574,23 @@ _hr_html = r"""<!DOCTYPE html>
           log += "<div style='color:#f87171;'>❌ Test Case " + (idx+1) + ": Failed (Expected: " + t.exp + ", Got: " + res + ")</div>";
         }
       });
-      rawScore = Math.round((passed / questions[cur].tests.length) * 100);
-      if (isSubmit) log += "<div style='color:#38bdf8; margin-top:6px;'><b>🚀 Submitted! Final Score: " + Math.max(0, rawScore - penalty) + " / 100</b></div>";
+      const allPassed = passed === questions[cur].tests.length;
+      if (isSubmit) {
+        if (allPassed) {
+          solved[cur] = true;
+          const totalSolved = solved.filter(Boolean).length;
+          rawScore = Math.round((totalSolved / questions.length) * 100);
+          if (cur === unlockedUpTo && unlockedUpTo < questions.length - 1) {
+            unlockedUpTo++;
+            log += "<div style='color:#38bdf8; margin-top:6px;'><b>🎉 Sawal " + (cur + 1) + " Pass! Sawal " + (unlockedUpTo + 1) + " unlock ho gaya hai.</b></div>";
+          } else if (totalSolved === questions.length) {
+            log += "<div style='color:#4ade80; margin-top:6px;'><b>🏆 Sabhi sawal complete! Final Score: " + Math.max(0, rawScore - penalty) + " / 100</b></div>";
+          }
+          refreshSidebar();
+        } else {
+          log += "<div style='color:#fbbf24; margin-top:6px;'><b>⚠️ Saare test cases pass hone par hi agla sawal unlock hoga!</b></div>";
+        }
+      }
       updateScoreUI();
     } catch (e) {
       log = "<div style='color:#f87171;'>Runtime Error: " + e.message + "</div>";
