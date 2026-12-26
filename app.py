@@ -392,120 +392,213 @@ elif page == "AI Robot Live Test":
         st.metric("Final Scorecard", f"{total_score} / 100")
 
 
+
 # ==========================================================
-# 💻 Proctored Live Coding (HackerRank Style + Anti-Cheat)
+# 💻 HackerRank-Style Live Coding Workspace (Auto Anti-Cheat)
 # ==========================================================
 st.markdown("---")
-with st.expander("💻 Proctored Live Coding Interview (Anti-Cheat ON)", expanded=False):
-    if "coding_score" not in st.session_state:
-        st.session_state.coding_score = 0
-    if "penalty" not in st.session_state:
-        st.session_state.penalty = 0
-    if "tab_switches" not in st.session_state:
-        st.session_state.tab_switches = 0
-    if "paste_count" not in st.session_state:
-        st.session_state.paste_count = 0
+import streamlit.components.v1 as _hr_ui
 
-    import streamlit.components.v1 as _hr_comp
-    _anti_cheat_js = """
-    <div id="cheat-box" style="padding:12px; border-radius:8px; background:#0f291e; border:1px solid #00ff88; color:#00ff88; font-family:sans-serif; font-weight:bold;">
-      🟢 Proctoring Active | Tab Switches: <span id="tabCount">0</span> | Paste Attempts: <span id="pasteCount">0</span>
+_hr_html = """
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: #0e141e; color: #e2e8f0; height: 610px; overflow: hidden; }
+  .hr-wrap { display: flex; height: 100%; border: 1px solid #2d3748; border-radius: 10px; overflow: hidden; }
+
+  /* Left Slim Sidebar (Timer + Question Numbers) */
+  .sidebar { width: 64px; background: #141c2b; border-right: 1px solid #2d3748; display: flex; flex-direction: column; align-items: center; padding: 12px 4px; gap: 12px; }
+  .timer { background: #1e293b; color: #38bdf8; font-size: 11px; font-weight: 700; padding: 6px 4px; border-radius: 6px; text-align: center; width: 54px; }
+  .q-btn { width: 38px; height: 38px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #94a3b8; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .q-btn.active { background: #0ea5e9; color: #fff; border-color: #38bdf8; }
+
+  /* Middle Problem Statement Pane */
+  .prob-pane { width: 38%; background: #f8fafc; color: #1e293b; padding: 20px; overflow-y: auto; border-right: 1px solid #cbd5e1; }
+  .prob-pane h2 { font-size: 18px; color: #0f172a; margin-bottom: 10px; }
+  .prob-pane p, .prob-pane li { font-size: 13.5px; line-height: 1.55; margin-bottom: 8px; color: #334155; }
+  .prob-pane pre { background: #e2e8f0; padding: 10px; border-radius: 6px; font-size: 12px; overflow-x: auto; margin: 10px 0; color: #0f172a; }
+  .cheat-pill { margin-top: 14px; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+  .cheat-pill.warn { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+
+  /* Right Code Editor Pane */
+  .code-pane { flex: 1; display: flex; flex-direction: column; background: #1e1e1e; }
+  .topbar { height: 42px; background: #252526; border-bottom: 1px solid #333; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 12.5px; color: #cbd5e1; }
+  .score-badge { background: #0f172a; border: 1px solid #38bdf8; color: #38bdf8; padding: 3px 10px; border-radius: 12px; font-weight: 700; }
+  .editor-wrap { flex: 1; display: flex; overflow: hidden; }
+  .lines { width: 40px; background: #1e1e1e; color: #6e7681; padding: 12px 6px; text-align: right; font-family: Consolas, monospace; font-size: 13px; line-height: 1.5; border-right: 1px solid #2d2d2d; user-select: none; }
+  textarea#editor { flex: 1; background: #1e1e1e; color: #d4d4d4; border: none; outline: none; padding: 12px; font-family: Consolas, monospace; font-size: 13px; line-height: 1.5; resize: none; }
+
+  /* Output Console */
+  .console { height: 115px; background: #141820; border-top: 1px solid #334155; padding: 10px 14px; font-family: Consolas, monospace; font-size: 12px; overflow-y: auto; color: #e2e8f0; }
+
+  /* Bottom Action Bar */
+  .bottombar { height: 50px; background: #1e293b; border-top: 1px solid #334155; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
+  .btn-group { display: flex; gap: 10px; }
+  .btn { padding: 8px 16px; border-radius: 6px; border: none; font-weight: 600; font-size: 13px; cursor: pointer; }
+  .btn-run { background: #334155; color: #f1f5f9; }
+  .btn-test { background: #0284c7; color: #fff; }
+  .btn-submit { background: #16a34a; color: #fff; }
+  .disq { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.96); display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 99; color: #ef4444; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="hr-wrap">
+  <!-- Left Timer & Question Rail -->
+  <div class="sidebar">
+    <div class="timer" id="timer">59m<br>left</div>
+    <button class="q-btn active" onclick="loadQ(0)" id="q0">1</button>
+    <button class="q-btn" onclick="loadQ(1)" id="q1">2</button>
+    <button class="q-btn" onclick="loadQ(2)" id="q2">3</button>
+  </div>
+
+  <!-- Middle Problem Description -->
+  <div class="prob-pane">
+    <h2 id="p-title"></h2>
+    <div id="p-desc"></div>
+    <div class="cheat-pill" id="cheat-status">🟢 Proctoring ON | Tab Switches: 0 | Pastes: 0 | Penalty: 0</div>
+  </div>
+
+  <!-- Right Code Editor -->
+  <div class="code-pane">
+    <div class="topbar">
+      <span>Language: <b>JavaScript (Live Judge)</b></span>
+      <span class="score-badge" id="score-badge">Score: 0 / 100</span>
     </div>
-    <script>
-      let tabs = 0;
-      let pastes = 0;
-      document.addEventListener("visibilitychange", function() {
-        if (document.hidden) {
-          tabs++;
-          document.getElementById("tabCount").innerText = tabs;
-          let box = document.getElementById("cheat-box");
-          box.style.background = "#4a0000";
-          box.style.borderColor = "#ff4444";
-          box.style.color = "#ff7777";
-          box.innerHTML = "🚨 WARNING! Tab switch detect hua (" + tabs + " bar). -10 marks penalty lagegi!";
+    <div class="editor-wrap">
+      <div class="lines" id="line-nums">1<br>2<br>3<br>4<br>5</div>
+      <textarea id="editor" spellcheck="false" oninput="updateLines()"></textarea>
+    </div>
+    <div class="console" id="console">Test Results will appear here...</div>
+    <div class="bottombar">
+      <span style="font-size:12px; color:#94a3b8;">Auto Anti-Cheat Active</span>
+      <div class="btn-group">
+        <button class="btn btn-run" onclick="runTests(false)">Run Code</button>
+        <button class="btn btn-test" onclick="runTests(false)">Run Tests</button>
+        <button class="btn btn-submit" onclick="runTests(true)">Submit</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="disq" id="disq-overlay">
+  <h1>🚫 DISQUALIFIED</h1>
+  <p style="color:#cbd5e1; margin-top:10px;">3 se zyada cheating attempts (Tab switch / Copy-Paste) detect hue hain.</p>
+</div>
+
+<script>
+  const questions = [
+    {
+      title: "1. Two Sum",
+      desc: "<p>Given an array of integers <code>nums</code> and an integer <code>target</code>, return indices of the two numbers such that they add up to <code>target</code>.</p><pre>Input: nums = [2,7,11,15], target = 9\nOutput: [0,1]</pre>",
+      starter: "function solve(nums, target) {\n  for (let i = 0; i < nums.length; i++) {\n    for (let j = i + 1; j < nums.length; j++) {\n      if (nums[i] + nums[j] === target) return [i, j];\n    }\n  }\n  return [];\n}",
+      tests: [
+        { args: [[2,7,11,15], 9], exp: "[0,1]" },
+        { args: [[3,2,4], 6], exp: "[1,2]" },
+        { args: [[3,3], 6], exp: "[0,1]" }
+      ]
+    },
+    {
+      title: "2. Palindrome Check",
+      desc: "<p>Write a function <code>solve(s)</code> that returns <code>true</code> if string <code>s</code> is a palindrome (case-insensitive), else <code>false</code>.</p><pre>Input: \"RaceCar\"\nOutput: true</pre>",
+      starter: "function solve(s) {\n  // Apna code yahan likho\n  return false;\n}",
+      tests: [
+        { args: ["madam"], exp: "true" },
+        { args: ["RaceCar"], exp: "true" },
+        { args: ["hello"], exp: "false" }
+      ]
+    },
+    {
+      title: "3. Fibonacci Modulo",
+      desc: "<p>Return the <code>n</code>-th Fibonacci number modulo <code>1000000007</code>.</p><pre>fib(1) = 1, fib(2) = 1, fib(n) = (fib(n-1)+fib(n-2)) % mod</pre>",
+      starter: "function solve(n) {\n  const mod = 1000000007;\n  let a = 1, b = 1;\n  for (let i = 3; i <= n; i++) {\n    let c = (a + b) % mod;\n    a = b; b = c;\n  }\n  return b;\n}",
+      tests: [
+        { args: [5], exp: "5" },
+        { args: [7], exp: "13" },
+        { args: [10], exp: "55" }
+      ]
+    }
+  ];
+
+  let cur = 0, rawScore = 0, penalty = 0, tabs = 0, pastes = 0, totalViolations = 0;
+
+  function loadQ(i) {
+    cur = i;
+    document.querySelectorAll('.q-btn').forEach((b, idx) => b.classList.toggle('active', idx === i));
+    document.getElementById('p-title').innerText = questions[i].title;
+    document.getElementById('p-desc').innerHTML = questions[i].desc;
+    document.getElementById('editor').value = questions[i].starter;
+    updateLines();
+  }
+
+  function updateLines() {
+    const lines = document.getElementById('editor').value.split('\n').length;
+    document.getElementById('line-nums').innerHTML = Array.from({length: lines}, (_, i) => i + 1).join('<br>');
+  }
+
+  function updateScoreUI() {
+    const finalS = Math.max(0, rawScore - penalty);
+    document.getElementById('score-badge').innerText = `Score: ${finalS} / 100`;
+    const pill = document.getElementById('cheat-status');
+    pill.innerText = `${totalViolations > 0 ? '🚨' : '🟢'} Tab Switches: ${tabs} | Pastes: ${pastes} | Penalty: -${penalty}`;
+    if (totalViolations > 0) pill.classList.add('warn');
+    if (totalViolations >= 3) document.getElementById('disq-overlay').style.display = 'flex';
+  }
+
+  function runTests(isSubmit) {
+    const code = document.getElementById('editor').value;
+    const out = document.getElementById('console');
+    let log = '', passed = 0;
+    try {
+      const fn = new Function(code + "; return solve;")();
+      questions[cur].tests.forEach((t, idx) => {
+        const res = JSON.stringify(fn(...t.args));
+        if (res === t.exp) {
+          passed++;
+          log += `<div style="color:#4ade80;">✅ Test Case ${idx+1}: Passed (Output: ${res})</div>`;
+        } else {
+          log += `<div style="color:#f87171;">❌ Test Case ${idx+1}: Failed (Expected: ${t.exp}, Got: ${res})</div>`;
         }
       });
-      try {
-        window.parent.document.addEventListener("paste", function() {
-          pastes++;
-          document.getElementById("pasteCount").innerText = pastes;
-          alert("⚠️ Cheating Alert: Copy-Paste allowed nahi hai! -15 marks kat sakte hain.");
-        });
-      } catch (e) {}
-    </script>
-    """
-    _hr_comp.html(_anti_cheat_js, height=65)
-
-    PROBLEMS = {
-        "Two Sum (Easy)": {
-            "desc": "Function `two_sum(nums, target)` likho jo do indices ki list return kare jinka sum `target` ho.",
-            "starter": "def two_sum(nums, target):\n    # Apna code yahan likho\n    pass\n",
-            "tests": [
-                (([2, 7, 11, 15], 9), [0, 1]),
-                (([3, 2, 4], 6), [1, 2]),
-                (([3, 3], 6), [0, 1]),
-            ],
-            "func_name": "two_sum",
-        },
-        "Palindrome Check (Easy)": {
-            "desc": "Function `is_palindrome(s)` likho jo `True` return kare agar string palindrome ho (case-insensitive).",
-            "starter": "def is_palindrome(s):\n    # Apna code yahan likho\n    pass\n",
-            "tests": [
-                (("madam",), True),
-                (("RaceCar",), True),
-                (("hello",), False),
-            ],
-            "func_name": "is_palindrome",
-        },
+      rawScore = Math.round((passed / questions[cur].tests.length) * 100);
+      if (isSubmit) log += `<div style="color:#38bdf8; margin-top:6px;"><b>🚀 Submitted! Final Score: ${Math.max(0, rawScore - penalty)} / 100</b></div>`;
+      updateScoreUI();
+    } catch (e) {
+      log = `<div style="color:#f87171;">Runtime Error: ${e.message}</div>`;
     }
+    out.innerHTML = log;
+  }
 
-    selected_prob = st.selectbox("Select Coding Problem:", list(PROBLEMS.keys()), key="hr_prob_select")
-    prob = PROBLEMS[selected_prob]
+  // Auto Anti-Cheat: Tab Switch
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      tabs++; penalty += 10; totalViolations++;
+      updateScoreUI();
+    }
+  });
 
-    col_left, col_right = st.columns([1, 1])
-    with col_left:
-        st.markdown(f"### 📝 {selected_prob}")
-        st.info(prob["desc"])
-        user_code = st.text_area("Python Code Editor:", value=prob["starter"], height=230, key=f"hr_code_{selected_prob}")
-        if st.button("▶ Run Test Cases", type="primary", key="hr_run_tests"):
-            ns = {}
-            try:
-                exec(user_code, ns)
-                func = ns.get(prob["func_name"])
-                if not callable(func):
-                    st.error(f"Function `{prob['func_name']}` nahi mila!")
-                else:
-                    passed = 0
-                    for idx, (args, expected) in enumerate(prob["tests"], 1):
-                        result = func(*args)
-                        if result == expected:
-                            passed += 1
-                            st.success(f"Test Case {idx}: Passed ✅ (Output: {result})")
-                        else:
-                            st.error(f"Test Case {idx}: Failed ❌ (Expected: {expected}, Got: {result})")
-                    st.session_state.coding_score = int((passed / len(prob["tests"])) * 100)
-            except Exception as e:
-                st.error(f"Runtime Error: {e}")
+  // Auto Anti-Cheat: Copy-Paste Block & Penalty
+  document.getElementById('editor').addEventListener('paste', (e) => {
+    e.preventDefault();
+    pastes++; penalty += 15; totalViolations++;
+    updateScoreUI();
+    document.getElementById('console').innerHTML = `<div style="color:#f87171;">⚠️ Copy-Paste blocked! -15 marks penalty deducted automatically.</div>`;
+  });
 
-    with col_right:
-        st.markdown("### 📊 Anti-Cheat & Scorecard")
-        c1, c2 = st.columns(2)
-        with c1:
-            if st.button("⚠️ Log Tab Switch (-10)", key="hr_tab_pen"):
-                st.session_state.tab_switches += 1
-                st.session_state.penalty += 10
-        with c2:
-            if st.button("📋 Log Paste (-15)", key="hr_paste_pen"):
-                st.session_state.paste_count += 1
-                st.session_state.penalty += 15
-        if st.button("🔄 Reset Penalty", key="hr_reset_pen"):
-            st.session_state.penalty = 0
-            st.session_state.tab_switches = 0
-            st.session_state.paste_count = 0
+  // 59-minute Live Timer
+  let secs = 59 * 60;
+  setInterval(() => {
+    if (secs > 0) secs--;
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    document.getElementById('timer').innerHTML = `${m}m<br>${s}s`;
+  }, 1000);
 
-        final_hr_score = max(0, st.session_state.coding_score - st.session_state.penalty)
-        st.metric("Raw Coding Score", f"{st.session_state.coding_score} / 100")
-        st.metric("Cheating Penalty", f"-{st.session_state.penalty}")
-        st.metric("Final Score", f"{final_hr_score} / 100")
-        if st.session_state.penalty >= 30:
-            st.error("🚫 Disqualified! Bahut zyada cheating attempts detect hue hain.")
+  loadQ(0);
+</script>
+</body>
+</html>
+"""
+_hr_ui.html(_hr_html, height=630)
