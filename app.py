@@ -8,168 +8,103 @@ st.markdown("""
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
   html, body, [class*="css"] { font-family: 'Inter', system-ui, sans-serif; }
 
-  /* Hide default Streamlit chrome & collapsible sidebar */
   #MainMenu, footer, header[data-testid="stHeader"], section[data-testid="stSidebar"], [data-testid="collapsedControl"] {
     display: none !important;
   }
 
-  /* Exact ChatGPT Mobile AMOLED Black Background */
-  .stApp { background-color: #000000 !important; color: #f5f5f5 !important; }
-  .block-container { padding: 0.75rem 1.2rem 1.5rem 0.75rem !important; max-width: 100% !important; }
+  .stApp { background-color: #0b0b0f !important; color: #f5f5f5 !important; }
+  .block-container { padding: 0.75rem 1.2rem 1.5rem 1rem !important; max-width: 100% !important; }
 
-  /* Fixed Left Sidebar Column ONLY (Top-level horizontal block) */
-  .block-container > div[data-testid="stVerticalBlock"] > div[data-testid="stHorizontalBlock"] > div:first-child > div[data-testid="stVerticalBlock"],
-  .block-container > div[data-testid="stVerticalBlock"] > div[data-testid="element-container"] + div[data-testid="stHorizontalBlock"] > div:first-child > div[data-testid="stVerticalBlock"] {
-    background-color: #171717 !important;
-    border: 1px solid #262626 !important;
-    border-radius: 18px !important;
-    padding: 18px 14px !important;
-    min-height: 92vh !important;
+  /* Sidebar styling ONLY on top-level first column */
+  .nx-sidebar-box {
+    background-color: #141418;
+    border: 1px solid #26262e;
+    border-radius: 16px;
+    padding: 16px 14px;
+    min-height: 88vh;
   }
-  /* Keep inner columns (like top bar) transparent */
-  div[data-testid="stHorizontalBlock"] div[data-testid="stHorizontalBlock"] > div:first-child > div[data-testid="stVerticalBlock"] {
+  .nx-brand { font-size: 20px; font-weight: 700; color: #ffffff; letter-spacing: 0.5px; margin-bottom: 14px; }
+  .nx-sec { font-size: 11px; color: #71717a; text-transform: uppercase; letter-spacing: 0.8px; margin: 16px 4px 8px 4px; font-weight: 600; }
+  .nx-divider { height: 1px; background: #26262e; margin: 14px 0; }
+  .nx-dp {
+    width: 36px; height: 36px; border-radius: 50%; background: #4c1d95; color: #ffffff;
+    font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; margin-right: 10px;
+  }
+
+  /* Buttons */
+  .stButton > button {
     background-color: transparent !important;
-    border: none !important;
-    padding: 0 !important;
-    min-height: auto !important;
-  }
-
-  .cg-brand { font-size: 21px; font-weight: 700; color: #ffffff; letter-spacing: -0.3px; }
-  .cg-search-icon {
-    width: 34px; height: 34px; border-radius: 50%; background: #262626;
-    display: flex; align-items: center; justify-content: center; color: #ececec; font-size: 14px;
-  }
-  .cg-divider { height: 1px; background: #2a2a2a; margin: 14px 0; }
-  .cg-section-label { font-size: 11px; color: #8e8e8e; text-transform: uppercase; letter-spacing: 0.6px; margin: 8px 4px; }
-
-  /* Sidebar Radio / Nav Buttons */
-  div[data-testid="stHorizontalBlock"] > div:first-child .stButton > button {
-    background-color: transparent !important;
-    color: #ececec !important;
+    color: #e4e4e7 !important;
     border: none !important;
     border-radius: 10px !important;
+    padding: 8px 12px !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
     text-align: left !important;
     justify-content: flex-start !important;
-    padding: 10px 12px !important;
-    font-size: 14.5px !important;
-    font-weight: 500 !important;
   }
-  div[data-testid="stHorizontalBlock"] > div:first-child .stButton > button:hover {
-    background-color: #262626 !important;
+  .stButton > button:hover {
+    background-color: #27272a !important;
     color: #ffffff !important;
   }
-  div[data-testid="stHorizontalBlock"] > div:first-child .stButton > button[kind="primary"] {
-    background-color: #3b82f6 !important;
+  .stButton > button[kind="primary"] {
+    background-color: #27272a !important;
     color: #ffffff !important;
-    border-radius: 999px !important;
-    justify-content: center !important;
+    border: 1px solid #3f3f46 !important;
+    border-radius: 10px !important;
     font-weight: 600 !important;
+    justify-content: center !important;
   }
 
-  /* User DP Badge */
-  .cg-dp {
-    width: 38px; height: 38px; border-radius: 50%; background: #f59e0b; color: #000000;
-    font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; margin: auto;
-  }
-
-  /* Top Bar Pills */
-  .cg-top-pill {
-    display: inline-block; background: #1f2937; color: #93c5fd; border: 1px solid #374151;
-    border-radius: 999px; padding: 6px 16px; font-size: 13px; font-weight: 600;
-  }
-  .cg-top-circle {
-    width: 36px; height: 36px; border-radius: 50%; background: #1c1c1c; border: 1px solid #2f2f2f;
-    display: flex; align-items: center; justify-content: center; color: #ececec; font-size: 15px;
-  }
-
-  /* Single Pill Input Bar & Blue Circular Send Button */
+  /* Inputs */
   .stApp div[data-baseweb="input"], .stApp div[data-baseweb="base-input"] {
-    background-color: #1f1f1f !important;
-    border: 1px solid #333333 !important;
-    border-radius: 999px !important;
+    background-color: #18181b !important;
+    border: 1px solid #2e2e36 !important;
+    border-radius: 16px !important;
     overflow: hidden !important;
   }
   .stApp input {
-    background-color: #1f1f1f !important; color: #f5f5f5 !important;
-    border: none !important; padding: 12px 18px !important; font-size: 15px !important;
+    background-color: #18181b !important; color: #f5f5f5 !important;
+    border: none !important; padding: 14px 16px !important; font-size: 15px !important;
   }
   .stApp textarea, .stApp div[data-baseweb="select"] > div {
-    background-color: #1f1f1f !important; color: #f5f5f5 !important;
-    border: 1px solid #333333 !important; border-radius: 20px !important; padding: 12px 16px !important;
+    background-color: #18181b !important; color: #f5f5f5 !important;
+    border: 1px solid #2e2e36 !important; border-radius: 16px !important; padding: 12px 16px !important;
   }
-  .stApp input::placeholder, .stApp textarea::placeholder { color: #8e8e8e !important; }
+  .stApp input::placeholder, .stApp textarea::placeholder { color: #71717a !important; }
   .stApp label, .stApp label p, .stApp div[data-testid="stRadio"] label, .stApp div[data-testid="stRadio"] p, .stApp div[data-testid="stWidgetLabel"] p {
-    color: #f5f5f5 !important; font-weight: 500 !important;
-  }
-
-  /* Primary Send Button (Blue Pill) */
-  .stButton > button[kind="primary"] {
-    background-color: #3b82f6 !important; color: #ffffff !important;
-    border: none !important; border-radius: 999px !important; font-weight: 600 !important;
-  }
-  .stButton > button[kind="primary"]:hover { background-color: #2563eb !important; }
-  .stButton > button {
-    background-color: #1f1f1f !important; color: #f5f5f5 !important;
-    border: 1px solid #333333 !important; border-radius: 999px !important; font-weight: 500 !important;
+    color: #f4f4f5 !important; font-weight: 500 !important;
   }
 </style>
 """, unsafe_allow_html=True)
 
-PAGES = ["Overview", "Live AI Avatar (Anam)", "Live Testing", "AI Agents"]
 if "nav_page" not in st.session_state:
     st.session_state.nav_page = "Overview"
+if "sidebar_open" not in st.session_state:
+    st.session_state.sidebar_open = True
 
-# Locked 2-Column Layout (Always Visible Sidebar + Main AMOLED Screen)
-col_sidebar, col_main = st.columns([1.05, 3.2], gap="large")
-
-with col_sidebar:
-    st.markdown("""
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-      <div class="cg-brand">DK AI Studio</div>
-      <div class="cg-search-icon">🔍</div>
-    </div>
-    """, unsafe_allow_html=True)
-
-    for label, p_name in [
-        ("🏠  Overview", "Overview"),
-        ("🎥  Live AI Avatar (Anam)", "Live AI Avatar (Anam)"),
-        ("💻  Live Testing", "Live Testing"),
-        ("🤖  AI Agents", "AI Agents"),
-    ]:
-        if st.button(label, key=f"nav_{p_name}", use_container_width=True):
-            st.session_state.nav_page = p_name
+def render_main():
+    # Top Bar with 3-line toggle button
+    top1, top2, top3 = st.columns([0.6, 5, 0.8])
+    with top1:
+        if st.button("☰", key="toggle_sidebar"):
+            st.session_state.sidebar_open = not st.session_state.sidebar_open
             st.rerun()
+    with top2:
+        st.markdown(f"<div style='padding-top:8px;color:#a1a1aa;font-size:13px;'>✦ {st.session_state.nav_page} • Gemini 2.5 Flash</div>", unsafe_allow_html=True)
+    with top3:
+        st.markdown("<div style='text-align:right;padding-top:8px;color:#a1a1aa;'>•••</div>", unsafe_allow_html=True)
 
-    st.markdown('<div class="cg-divider"></div>', unsafe_allow_html=True)
-    st.markdown('<div class="cg-section-label">Active Engine</div>', unsafe_allow_html=True)
-    st.markdown('<div style="font-size:13px;color:#b4b4b4;padding:4px 8px;">✦ Gemini 2.5 Flash</div>', unsafe_allow_html=True)
-
-    st.markdown("<div style='height:34vh;'></div>", unsafe_allow_html=True)
-    b1, b2 = st.columns([2.4, 1])
-    with b1:
-        if st.button("✎  Chat", type="primary", use_container_width=True, key="btn_new_chat"):
-            st.session_state.nav_page = "AI Agents"
-            st.rerun()
-    with b2:
-        st.markdown('<div class="cg-dp">DP</div>', unsafe_allow_html=True)
-
-page = st.session_state.nav_page
-
-with col_main:
-    # ChatGPT-style Top Bar
-    t_left, t_mid, t_right = st.columns([1, 4, 1])
-    with t_left:
-        st.markdown('<div class="cg-top-circle">＝</div>', unsafe_allow_html=True)
-    with t_mid:
-        st.markdown(f'<div style="text-align:center;"><span class="cg-top-pill">✦ {page} • Gemini 2.5 Flash</span></div>', unsafe_allow_html=True)
-    with t_right:
-        st.markdown('<div style="display:flex;justify-content:flex-end;"><div class="cg-top-circle">↻</div></div>', unsafe_allow_html=True)
+    page = st.session_state.nav_page
 
     if page == "Overview":
-        st.markdown("<div style='height:62vh;'></div>", unsafe_allow_html=True)
-        ic1, ic2 = st.columns([6.5, 0.9])
+        st.markdown("<div style='height:28vh;'></div>", unsafe_allow_html=True)
+        st.markdown("<div style='font-size:38px;font-weight:700;color:#ffffff;margin-bottom:6px;'>Hello!</div>", unsafe_allow_html=True)
+        st.markdown("<div style='font-size:16px;color:#a1a1aa;margin-bottom:22px;'>How can I help you today?</div>", unsafe_allow_html=True)
+
+        ic1, ic2 = st.columns([6.2, 0.9])
         with ic1:
-            quick_prompt = st.text_input("Ask DK AI", placeholder="+   Ask DK AI", label_visibility="collapsed")
+            quick_prompt = st.text_input("Ask anything", placeholder="Ask anything...", label_visibility="collapsed")
         with ic2:
             if st.button("↑", type="primary", use_container_width=True, key="overview_send"):
                 if quick_prompt.strip():
@@ -178,7 +113,7 @@ with col_main:
                     st.rerun()
 
     elif page == "AI Agents":
-        st.markdown("<div style='height:18px;'></div>", unsafe_allow_html=True)
+        st.markdown("### 🤖 AI Agents")
         api_key = st.secrets.get("GEMINI_API_KEY") or st.secrets.get("GOOGLE_API_KEY")
         if not api_key:
             st.error("⚠️ Streamlit Secrets mein GEMINI_API_KEY (ya GOOGLE_API_KEY) nahi mili!")
@@ -196,7 +131,7 @@ with col_main:
             selected_agent = st.selectbox("Choose Agent", ["Architect Agent", "Coder Agent", "Reviewer Agent", "Tester Agent"])
 
         default_text = st.session_state.pop("prefill_task", "")
-        task_input = st.text_area("Message", value=default_text, height=130, placeholder="+   Ask DK AI Agents...", label_visibility="collapsed")
+        task_input = st.text_area("Message", value=default_text, height=130, placeholder="Ask DK AI Agents...", label_visibility="collapsed")
 
         if st.button("Send ↑", type="primary"):
             if not task_input.strip():
@@ -249,7 +184,7 @@ with col_main:
                     st.error(f"Gemini API Error: {e}")
 
     elif page == "Live AI Avatar (Anam)":
-        st.markdown("<div style='height:30px;'></div>", unsafe_allow_html=True)
+        st.markdown("### 🎥 Live AI Avatar (Anam.ai)")
         if st.button("Start Live Interview", type="primary"):
             if "ANAM_API_KEY" not in st.secrets:
                 st.error("ANAM_API_KEY Streamlit Secrets mein nahi mili!")
@@ -275,6 +210,31 @@ with col_main:
                     st.error(f"Anam connect error: {e}")
 
     elif page == "Live Testing":
-        st.markdown("<div style='height:30px;'></div>", unsafe_allow_html=True)
+        st.markdown("### 💻 Live Testing Workspace")
         st.info("Yahan aapka HackerRank-style workspace ready hai.")
 
+if st.session_state.sidebar_open:
+    col_sb, col_main = st.columns([1.15, 3.2], gap="large")
+    with col_sb:
+        st.markdown('<div class="nx-brand">✦ DK AI</div>', unsafe_allow_html=True)
+        if st.button("✎  New Chat", type="primary", use_container_width=True, key="btn_new_chat"):
+            st.session_state.nav_page = "Overview"
+            st.rerun()
+
+        st.markdown('<div class="nx-sec">Workspace</div>', unsafe_allow_html=True)
+        for label, p_name in [
+            ("💬  Overview", "Overview"),
+            ("🎥  Live AI Avatar (Anam)", "Live AI Avatar (Anam)"),
+            ("💻  Live Testing", "Live Testing"),
+            ("🤖  AI Agents", "AI Agents"),
+        ]:
+            if st.button(label, key=f"nav_{p_name}", use_container_width=True):
+                st.session_state.nav_page = p_name
+                st.rerun()
+
+        st.markdown('<div class="nx-divider"></div>', unsafe_allow_html=True)
+        st.markdown('<div style="display:flex;align-items:center;margin-top:20px;"><span class="nx-dp">DP</span><div><div style="font-size:13.5px;font-weight:600;color:#ffffff;">My Account</div><div style="font-size:11.5px;color:#71717a;">Settings</div></div></div>', unsafe_allow_html=True)
+    with col_main:
+        render_main()
+else:
+    render_main()
