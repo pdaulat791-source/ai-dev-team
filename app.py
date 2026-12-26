@@ -388,5 +388,5 @@ elif page == "AI Robot Live Test":
                 st.session_state.he_viva_score = 0
                 st.error("❌ Galat jawab. Sahi jawab O(n) hai.")
 
-                total_score = st.session_state.he_code_score + st.session_state.he_viva_score
+        total_score = st.session_state.he_code_score + st.session_state.he_viva_score
         st.metric("Final Scorecard", f"{total_score} / 100")
