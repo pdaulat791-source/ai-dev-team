@@ -42,13 +42,13 @@ with st.sidebar:
     nav_items = [
         ("🏠 Home", "Home"),
         ("🎥 Live AI Avatar (Anam)", "Live AI Avatar"),
-        ("⚡ AI Command Center", "AI Command Center"),
+# 
         ("🤖 AI Agents", "AI Agents"),
-        ("🧱 Project Builder", "Project Builder"),
-        ("💻 Code Generator", "Code Generator"),
+# 
+# 
         ("▶️ Live Testing", "Live Testing"),
-        ("🤖 AI Robot Live Test", "AI Robot Live Test"),
-        ("🕒 Project History", "Project History"),
+# 
+# 
         ("🛡️ Security & Audit", "Security & Audit"),
         ("⚙️ Settings", "Settings"),
     ]
@@ -133,9 +133,9 @@ if page == "Home":
     b.markdown('<div class="dk-card dk-blue"><h3>🤖 AI Agents</h3><p>Your Smart AI Team</p></div>', unsafe_allow_html=True)
     if b.button("Explore →", key="h2", use_container_width=True): go("AI Agents")
     c.markdown('<div class="dk-card dk-green"><h3>🧱 Project Builder</h3><p>Build Full Apps</p></div>', unsafe_allow_html=True)
-    if c.button("Start Building →", key="h3", use_container_width=True): go("Project Builder")
+# 
     d.markdown('<div class="dk-card dk-orange"><h3>💻 Code Generator</h3><p>Generate Code Instantly</p></div>', unsafe_allow_html=True)
-    if d.button("Generate →", key="h4", use_container_width=True): go("Code Generator")
+# 
     x, y = st.columns(2)
     with x:
         st.markdown("### 📁 Recent Projects")
@@ -147,7 +147,7 @@ if page == "Home":
     with y:
         st.markdown("### ⚡ Quick Actions")
         if st.button("🎥 Start Live AI Avatar (Anam)", use_container_width=True): go("Live AI Avatar")
-        if st.button("🪄 Create New Project", use_container_width=True): go("Project Builder")
+# 
         if st.button("▶️ Run Your Project", use_container_width=True): go("Live Testing")
         if st.button("🐞 20-Layer Debug & Audit", use_container_width=True): go("Security & Audit")
 
@@ -233,20 +233,20 @@ elif page in ("Live Testing", "Security & Audit"):
         (st.success if ok else st.error)("READY TO FREEZE (PASS)" if ok else "BLOCKED — FIX ISSUES")
         st.code(summary, language="text")
         st.download_button("📦 Download Audit Bundle (.ZIP)", data=zbytes, file_name="dk_ai_audit_bundle.zip", mime="application/zip", use_container_width=True)
-elif page == "Project Builder":
+# 
     st.markdown("## 🧱 Project Builder")
     pn = st.text_input("Project Name:", "My Awesome App")
     if st.button("Create Project", type="primary"):
         code_t = f"print('{pn} running!')\n"
         st.session_state.projects.insert(0, {"name": pn, "type": "Python", "status": "Ready to run", "code": code_t})
         st.session_state.active_code = code_t; st.success(f"'{pn}' created!")
-elif page == "Code Generator":
+# 
     st.markdown("## 💻 Code Generator")
     if st.button("Generate Thread-Safe Ledger", type="primary"):
         st.session_state.active_code = "import threading\nfrom decimal import Decimal\n_LOCK = threading.Lock()\naccounts = {'u1': Decimal('100.00'), 'u2': Decimal('100.00')}\ndef transfer(src, dst, amount):\n    amt = Decimal(str(amount))\n    if not amt.is_finite() or amt <= 0: raise ValueError('Invalid amount')\n    if src == dst: return\n    with _LOCK:\n        if src not in accounts or dst not in accounts: raise ValueError('Unknown account')\n        if accounts[src] < amt: raise ValueError('Insufficient funds')\n        accounts[src] -= amt; accounts[dst] += amt\n"
     st.code(st.session_state.active_code, language="python")
     if st.button("Open in Live Testing →"): go("Live Testing")
-elif page == "AI Command Center":
+# 
     st.markdown("## ⚡ AI Command Center")
     t = st.text_area("Apna coding task likho:", height=120)
     if st.button("Save Task Draft", type="primary") and t.strip():
@@ -255,7 +255,7 @@ elif page == "AI Command Center":
 elif page == "AI Agents":
     st.markdown("## 🤖 AI Agents")
     st.info("Architect • Coder • 20-Layer Auditor Agents active.")
-elif page == "Project History":
+# 
     st.markdown("## 🕒 Project History")
     for h in reversed(st.session_state.history): st.write(f"**{h['time']}** — {h['action']}: {h['detail']}")
     if not st.session_state.history: st.info("Abhi koi activity nahi hai.")
@@ -264,8 +264,7 @@ elif page == "Settings":
     st.toggle("Zero-warning pytest mode", True)
     st.toggle("Include static gate logs", True)
     st.success("Settings active.")
-
-elif page == "AI Robot Live Test":
+# 
     import time as _time
     import ast as _ast
     st.markdown("## 💻 HackerEarth-Style AI Technical Interviewer")
@@ -722,3 +721,4 @@ if page == "Live Testing":
     with st.expander("💻 Open Live Coding Test (HackerRank Style + PDF Report)", expanded=False):
         _hr_ui.html(_hr_html, height=660)
     
+
