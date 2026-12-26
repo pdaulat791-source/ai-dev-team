@@ -398,325 +398,327 @@ elif page == "AI Robot Live Test":
 
 
 # ==========================================================
-# 💻 HackerRank-Style Live Coding Workspace (Auto Anti-Cheat + PDF Report)
-# ==========================================================
-st.markdown("---")
-import streamlit.components.v1 as _hr_ui
 
-_hr_html = r"""<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-  body { background: #0e141e; color: #e2e8f0; height: 640px; overflow: hidden; }
-
-  /* Registration Overlay */
-  .reg-overlay { position: relative; width: 100%; min-height: 600px; background: #0e141e; display: flex; align-items: center; justify-content: center; z-index: 200; }
-  .reg-card { width: 420px; background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 26px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
-  .reg-card h2 { font-size: 20px; color: #38bdf8; margin-bottom: 6px; }
-  .reg-card p { font-size: 12.5px; color: #94a3b8; margin-bottom: 16px; }
-  .reg-field { margin-bottom: 12px; }
-  .reg-field label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 4px; font-weight: 600; }
-  .reg-field input, .reg-field textarea { width: 100%; padding: 9px 11px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f1f5f9; font-size: 13px; outline: none; }
-  .reg-field input:focus, .reg-field textarea:focus { border-color: #38bdf8; }
-  .reg-err { color: #f87171; font-size: 12px; margin-bottom: 8px; display: none; }
-  .btn-start { width: 100%; padding: 11px; border: none; border-radius: 6px; background: #0284c7; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
-  .btn-start:hover { background: #0369a1; }
-
-  /* Workspace */
-  .hr-wrap { display: flex; height: 100%; border: 1px solid #2d3748; border-radius: 10px; overflow: hidden; }
-  .sidebar { width: 64px; background: #141c2b; border-right: 1px solid #2d3748; display: flex; flex-direction: column; align-items: center; padding: 12px 4px; gap: 12px; }
-  .timer { background: #1e293b; color: #38bdf8; font-size: 11px; font-weight: 700; padding: 6px 4px; border-radius: 6px; text-align: center; width: 54px; }
-  .q-btn { width: 38px; height: 38px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #94a3b8; font-weight: 700; cursor: pointer; font-size: 13px; }
-  .q-btn.active { background: #0ea5e9; color: #fff; border-color: #38bdf8; }
-  .q-btn.done { background: #15803d; color: #fff; border-color: #22c55e; }
-  .q-btn.locked { opacity: 0.45; cursor: not-allowed; }
-  .prob-pane { width: 42%; background: #f8fafc; color: #1e293b; padding: 18px; overflow-y: auto; border-right: 1px solid #cbd5e1; }
-  .cand-bar { font-size: 11.5px; color: #475569; background: #e2e8f0; padding: 6px 10px; border-radius: 6px; margin-bottom: 10px; }
-  .prob-pane h2 { font-size: 18px; color: #0f172a; margin-bottom: 8px; }
-  .prob-pane h4 { font-size: 12.5px; color: #0f172a; margin-top: 10px; margin-bottom: 4px; text-transform: uppercase; }
-  .prob-pane p, .prob-pane li { font-size: 13px; line-height: 1.5; margin-bottom: 6px; color: #334155; }
-  .prob-pane ul { padding-left: 18px; }
-  .prob-pane pre { background: #e2e8f0; padding: 8px 10px; border-radius: 6px; font-size: 12px; overflow-x: auto; margin: 6px 0; color: #0f172a; }
-  .cheat-pill { margin-top: 12px; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
-  .cheat-pill.warn { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
-  .code-pane { flex: 1; display: flex; flex-direction: column; background: #1e1e1e; }
-  .topbar { height: 42px; background: #252526; border-bottom: 1px solid #333; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 12.5px; color: #cbd5e1; }
-  .score-badge { background: #0f172a; border: 1px solid #38bdf8; color: #38bdf8; padding: 3px 10px; border-radius: 12px; font-weight: 700; }
-  .editor-wrap { flex: 1; display: flex; overflow: hidden; }
-  .lines { width: 40px; background: #1e1e1e; color: #6e7681; padding: 12px 6px; text-align: right; font-family: Consolas, monospace; font-size: 13px; line-height: 1.5; border-right: 1px solid #2d2d2d; user-select: none; }
-  textarea#editor { flex: 1; background: #1e1e1e; color: #d4d4d4; border: none; outline: none; padding: 12px; font-family: Consolas, monospace; font-size: 13px; line-height: 1.5; resize: none; }
-  .console { height: 110px; background: #141820; border-top: 1px solid #334155; padding: 10px 14px; font-family: Consolas, monospace; font-size: 12px; overflow-y: auto; color: #e2e8f0; }
-  .bottombar { height: 50px; background: #1e293b; border-top: 1px solid #334155; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; }
-  .btn-group { display: flex; gap: 8px; }
-  .btn { padding: 7px 13px; border-radius: 6px; border: none; font-weight: 600; font-size: 12.5px; cursor: pointer; }
-  .btn-run { background: #334155; color: #f1f5f9; }
-  .btn-test { background: #0284c7; color: #fff; }
-  .btn-submit { background: #16a34a; color: #fff; }
-  .btn-pdf { background: #9333ea; color: #fff; }
-  .disq { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.96); display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 99; color: #ef4444; text-align: center; padding: 20px; }
-</style>
-</head>
-<body>
-
-<!-- Step 1: Candidate Registration Form -->
-<div class="reg-overlay" id="reg-overlay">
-  <div class="reg-card">
-    <h2>📝 Candidate Registration</h2>
-    <p>Test shuru karne se pehle apni sahi details bharein. Yeh aapki final PDF report mein dikhegi.</p>
-    <div class="reg-field">
-      <label>Full Name (पूरा नाम) *</label>
-      <input type="text" id="cand-name" placeholder="e.g. Daulat Prajapat">
-    </div>
-    <div class="reg-field">
-      <label>Email Address *</label>
-      <input type="email" id="cand-email" placeholder="e.g. name@example.com">
-    </div>
-    <div class="reg-field">
-      <label>Phone Number *</label>
-      <input type="text" id="cand-phone" placeholder="e.g. 9876543210">
-    </div>
-    <div class="reg-field">
-      <label>Address / City (पूरा पता) *</label>
-      <textarea id="cand-addr" rows="2" placeholder="Village/Street, City, State"></textarea>
-    </div>
-    <div class="reg-err" id="reg-err">⚠️ Kripya Naam, Email, Phone aur Pata sabhi fields bharein!</div>
-    <button class="btn-start" onclick="startTest()">Start Live Coding Test →</button>
-  </div>
-</div>
-
-<!-- Step 2: HackerRank Workspace -->
-<div class="hr-wrap">
-  <div class="sidebar">
-    <div class="timer" id="timer">59m<br>00s</div>
-    <button class="q-btn active" onclick="loadQ(0)" id="q0">1</button>
-    <button class="q-btn locked" onclick="loadQ(1)" id="q1">🔒</button>
-    <button class="q-btn locked" onclick="loadQ(2)" id="q2">🔒</button>
-  </div>
-  <div class="prob-pane">
-    <div class="cand-bar" id="cand-bar">Candidate: -</div>
-    <h2 id="p-title"></h2>
-    <div id="p-desc"></div>
-    <div class="cheat-pill" id="cheat-status">🟢 Proctoring ON | Tab Switches: 0 | Pastes: 0 | Penalty: 0</div>
-  </div>
-  <div class="code-pane">
-    <div class="topbar">
-      <span>Language: <b>JavaScript (Live Judge)</b></span>
-      <span class="score-badge" id="score-badge">Score: 0 / 100</span>
-    </div>
-    <div class="editor-wrap">
-      <div class="lines" id="line-nums">1</div>
-      <textarea id="editor" spellcheck="false" oninput="updateLines()"></textarea>
-    </div>
-    <div class="console" id="console">Pehle sawal 1 solve karke Submit karein tabhi sawal 2 unlock hoga.</div>
-    <div class="bottombar">
-      <span style="font-size:11.5px; color:#94a3b8;">Auto Anti-Cheat + Lock</span>
-      <div class="btn-group">
-        <button class="btn btn-run" onclick="runTests(false)">Run</button>
-        <button class="btn btn-test" onclick="runTests(false)">Run Tests</button>
-        <button class="btn btn-submit" onclick="runTests(true)">Submit</button>
-        <button class="btn btn-pdf" onclick="downloadPDF()">📄 PDF Report</button>
+if page == "Live Testing":
+    # 💻 HackerRank-Style Live Coding Workspace (Auto Anti-Cheat + PDF Report)
+    # ==========================================================
+    st.markdown("---")
+    import streamlit.components.v1 as _hr_ui
+    
+    _hr_html = r"""<!DOCTYPE html>
+    <html>
+    <head>
+    <meta charset="utf-8">
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+      body { background: #0e141e; color: #e2e8f0; height: 640px; overflow: hidden; }
+    
+      /* Registration Overlay */
+      .reg-overlay { position: relative; width: 100%; min-height: 600px; background: #0e141e; display: flex; align-items: center; justify-content: center; z-index: 200; }
+      .reg-card { width: 420px; background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 26px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+      .reg-card h2 { font-size: 20px; color: #38bdf8; margin-bottom: 6px; }
+      .reg-card p { font-size: 12.5px; color: #94a3b8; margin-bottom: 16px; }
+      .reg-field { margin-bottom: 12px; }
+      .reg-field label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 4px; font-weight: 600; }
+      .reg-field input, .reg-field textarea { width: 100%; padding: 9px 11px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f1f5f9; font-size: 13px; outline: none; }
+      .reg-field input:focus, .reg-field textarea:focus { border-color: #38bdf8; }
+      .reg-err { color: #f87171; font-size: 12px; margin-bottom: 8px; display: none; }
+      .btn-start { width: 100%; padding: 11px; border: none; border-radius: 6px; background: #0284c7; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+      .btn-start:hover { background: #0369a1; }
+    
+      /* Workspace */
+      .hr-wrap { display: flex; height: 100%; border: 1px solid #2d3748; border-radius: 10px; overflow: hidden; }
+      .sidebar { width: 64px; background: #141c2b; border-right: 1px solid #2d3748; display: flex; flex-direction: column; align-items: center; padding: 12px 4px; gap: 12px; }
+      .timer { background: #1e293b; color: #38bdf8; font-size: 11px; font-weight: 700; padding: 6px 4px; border-radius: 6px; text-align: center; width: 54px; }
+      .q-btn { width: 38px; height: 38px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #94a3b8; font-weight: 700; cursor: pointer; font-size: 13px; }
+      .q-btn.active { background: #0ea5e9; color: #fff; border-color: #38bdf8; }
+      .q-btn.done { background: #15803d; color: #fff; border-color: #22c55e; }
+      .q-btn.locked { opacity: 0.45; cursor: not-allowed; }
+      .prob-pane { width: 42%; background: #f8fafc; color: #1e293b; padding: 18px; overflow-y: auto; border-right: 1px solid #cbd5e1; }
+      .cand-bar { font-size: 11.5px; color: #475569; background: #e2e8f0; padding: 6px 10px; border-radius: 6px; margin-bottom: 10px; }
+      .prob-pane h2 { font-size: 18px; color: #0f172a; margin-bottom: 8px; }
+      .prob-pane h4 { font-size: 12.5px; color: #0f172a; margin-top: 10px; margin-bottom: 4px; text-transform: uppercase; }
+      .prob-pane p, .prob-pane li { font-size: 13px; line-height: 1.5; margin-bottom: 6px; color: #334155; }
+      .prob-pane ul { padding-left: 18px; }
+      .prob-pane pre { background: #e2e8f0; padding: 8px 10px; border-radius: 6px; font-size: 12px; overflow-x: auto; margin: 6px 0; color: #0f172a; }
+      .cheat-pill { margin-top: 12px; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+      .cheat-pill.warn { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+      .code-pane { flex: 1; display: flex; flex-direction: column; background: #1e1e1e; }
+      .topbar { height: 42px; background: #252526; border-bottom: 1px solid #333; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 12.5px; color: #cbd5e1; }
+      .score-badge { background: #0f172a; border: 1px solid #38bdf8; color: #38bdf8; padding: 3px 10px; border-radius: 12px; font-weight: 700; }
+      .editor-wrap { flex: 1; display: flex; overflow: hidden; }
+      .lines { width: 40px; background: #1e1e1e; color: #6e7681; padding: 12px 6px; text-align: right; font-family: Consolas, monospace; font-size: 13px; line-height: 1.5; border-right: 1px solid #2d2d2d; user-select: none; }
+      textarea#editor { flex: 1; background: #1e1e1e; color: #d4d4d4; border: none; outline: none; padding: 12px; font-family: Consolas, monospace; font-size: 13px; line-height: 1.5; resize: none; }
+      .console { height: 110px; background: #141820; border-top: 1px solid #334155; padding: 10px 14px; font-family: Consolas, monospace; font-size: 12px; overflow-y: auto; color: #e2e8f0; }
+      .bottombar { height: 50px; background: #1e293b; border-top: 1px solid #334155; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; }
+      .btn-group { display: flex; gap: 8px; }
+      .btn { padding: 7px 13px; border-radius: 6px; border: none; font-weight: 600; font-size: 12.5px; cursor: pointer; }
+      .btn-run { background: #334155; color: #f1f5f9; }
+      .btn-test { background: #0284c7; color: #fff; }
+      .btn-submit { background: #16a34a; color: #fff; }
+      .btn-pdf { background: #9333ea; color: #fff; }
+      .disq { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.96); display: none; align-items: center; justify-content: center; flex-direction: column; z-index: 99; color: #ef4444; text-align: center; padding: 20px; }
+    </style>
+    </head>
+    <body>
+    
+    <!-- Step 1: Candidate Registration Form -->
+    <div class="reg-overlay" id="reg-overlay">
+      <div class="reg-card">
+        <h2>📝 Candidate Registration</h2>
+        <p>Test shuru karne se pehle apni sahi details bharein. Yeh aapki final PDF report mein dikhegi.</p>
+        <div class="reg-field">
+          <label>Full Name (पूरा नाम) *</label>
+          <input type="text" id="cand-name" placeholder="e.g. Daulat Prajapat">
+        </div>
+        <div class="reg-field">
+          <label>Email Address *</label>
+          <input type="email" id="cand-email" placeholder="e.g. name@example.com">
+        </div>
+        <div class="reg-field">
+          <label>Phone Number *</label>
+          <input type="text" id="cand-phone" placeholder="e.g. 9876543210">
+        </div>
+        <div class="reg-field">
+          <label>Address / City (पूरा पता) *</label>
+          <textarea id="cand-addr" rows="2" placeholder="Village/Street, City, State"></textarea>
+        </div>
+        <div class="reg-err" id="reg-err">⚠️ Kripya Naam, Email, Phone aur Pata sabhi fields bharein!</div>
+        <button class="btn-start" onclick="startTest()">Start Live Coding Test →</button>
       </div>
     </div>
-  </div>
-</div>
-
-<!-- Disqualified Overlay -->
-<div class="disq" id="disq-overlay">
-  <h1>🚫 DISQUALIFIED</h1>
-  <p style="color:#cbd5e1; margin-top:10px;">3 se zyada cheating attempts (Tab switch / Copy-Paste) detect hue hain.</p>
-  <button class="btn btn-pdf" style="margin-top:16px;" onclick="downloadPDF()">📄 Download PDF Report</button>
-</div>
-
-<script>
-  const questions = [
-    {
-      title: "1. Two Sum",
-      desc: "<p>Given an array of integers <code>nums</code> and an integer <code>target</code>, return the indices of the two distinct numbers such that they add up to <code>target</code>.</p><h4>Function Description</h4><p>Complete the function <code>solve(nums, target)</code> in the editor.</p><h4>Constraints</h4><ul><li>2 &le; nums.length &le; 10<sup>4</sup></li><li>-10<sup>9</sup> &le; nums[i], target &le; 10<sup>9</sup></li></ul><h4>Sample Case 0</h4><pre>Input: nums = [2, 7, 11, 15], target = 9\nOutput: [0, 1]</pre><h4>Sample Case 1</h4><pre>Input: nums = [3, 2, 4], target = 6\nOutput: [1, 2]</pre>",
-      starter: "function solve(nums, target) {\n    // Write your code here\n\n}",
-      tests: [
-        { args: [[2,7,11,15], 9], exp: "[0,1]" },
-        { args: [[3,2,4], 6], exp: "[1,2]" },
-        { args: [[3,3], 6], exp: "[0,1]" }
-      ]
-    },
-    {
-      title: "2. Palindrome Check",
-      desc: "<p>Check whether the given string <code>s</code> is a palindrome (ignoring case).</p><h4>Function Description</h4><p>Complete <code>solve(s)</code> to return <code>true</code> or <code>false</code>.</p><h4>Sample Case 0</h4><pre>Input: s = 'RaceCar'\nOutput: true</pre><h4>Sample Case 1</h4><pre>Input: s = 'hello'\nOutput: false</pre>",
-      starter: "function solve(s) {\n    // Write your code here\n\n}",
-      tests: [
-        { args: ["madam"], exp: "true" },
-        { args: ["RaceCar"], exp: "true" },
-        { args: ["hello"], exp: "false" }
-      ]
-    },
-    {
-      title: "3. Fibonacci Modulo",
-      desc: "<p>Return the <code>n</code>-th Fibonacci number modulo <code>1000000007</code>.</p><h4>Function Description</h4><p>Complete <code>solve(n)</code> in the editor.</p><h4>Sample Case 0</h4><pre>Input: n = 5\nOutput: 5</pre><h4>Sample Case 1</h4><pre>Input: n = 7\nOutput: 13</pre>",
-      starter: "function solve(n) {\n    // Write your code here\n\n}",
-      tests: [
-        { args: [5], exp: "5" },
-        { args: [7], exp: "13" },
-        { args: [10], exp: "55" }
-      ]
-    }
-  ];
-
-  let candidate = { name: "", email: "", phone: "", addr: "" };
-  let testStarted = false, timerInterval = null;
-  let cur = 0, unlockedUpTo = 0, solved = [false, false, false];
-  let rawScore = 0, penalty = 0, tabs = 0, pastes = 0, totalViolations = 0;
-
-  function startTest() {
-    const n = document.getElementById('cand-name').value.trim();
-    const e = document.getElementById('cand-email').value.trim();
-    const p = document.getElementById('cand-phone').value.trim();
-    const a = document.getElementById('cand-addr').value.trim();
-    if (!n || !e || !p || !a) {
-      document.getElementById('reg-err').style.display = 'block';
-      return;
-    }
-    candidate = { name: n, email: e, phone: p, addr: a };
-    document.getElementById('cand-bar').innerHTML = "<b>" + n + "</b> | " + p + " | " + a;
-    document.getElementById('reg-overlay').style.display = 'none';
-    testStarted = true;
-    loadQ(0);
-    let secs = 59 * 60;
-    timerInterval = setInterval(() => {
-      if (secs > 0) secs--;
-      const m = Math.floor(secs / 60), s = secs % 60;
-      document.getElementById('timer').innerHTML = m + "m<br>" + (s < 10 ? "0" : "") + s + "s";
-    }, 1000);
-  }
-
-  function refreshSidebar() {
-    for (let i = 0; i < questions.length; i++) {
-      const btn = document.getElementById('q' + i);
-      btn.classList.remove('active', 'locked', 'done');
-      if (solved[i]) { btn.classList.add('done'); btn.innerText = '✓'; }
-      else if (i > unlockedUpTo) { btn.classList.add('locked'); btn.innerText = '🔒'; }
-      else { btn.innerText = (i + 1).toString(); }
-      if (i === cur) btn.classList.add('active');
-    }
-  }
-
-  function loadQ(i) {
-    if (i > unlockedUpTo) {
-      document.getElementById('console').innerHTML = "<div style='color:#fbbf24;'>🔒 Pehle sawal " + (unlockedUpTo + 1) + " ko sahi solve karke Submit karein!</div>";
-      return;
-    }
-    cur = i;
-    refreshSidebar();
-    document.getElementById('p-title').innerText = questions[i].title;
-    document.getElementById('p-desc').innerHTML = questions[i].desc;
-    document.getElementById('editor').value = questions[i].starter;
-    updateLines();
-    document.getElementById('console').innerHTML = "Test Results will appear here...";
-  }
-
-  function updateLines() {
-    const lines = document.getElementById('editor').value.split('\n').length;
-    document.getElementById('line-nums').innerHTML = Array.from({length: lines}, (_, i) => i + 1).join('<br>');
-  }
-
-  function updateScoreUI() {
-    const finalS = Math.max(0, rawScore - penalty);
-    document.getElementById('score-badge').innerText = "Score: " + finalS + " / 100";
-    const pill = document.getElementById('cheat-status');
-    pill.innerText = (totalViolations > 0 ? "🚨" : "🟢") + " Tab Switches: " + tabs + " | Pastes: " + pastes + " | Penalty: -" + penalty;
-    if (totalViolations > 0) pill.classList.add('warn');
-    if (totalViolations >= 3) document.getElementById('disq-overlay').style.display = 'flex';
-  }
-
-  function runTests(isSubmit) {
-    const code = document.getElementById('editor').value;
-    const out = document.getElementById('console');
-    let log = '', passed = 0;
-    try {
-      const fn = new Function(code + "; return solve;")();
-      questions[cur].tests.forEach((t, idx) => {
-        const res = JSON.stringify(fn(...t.args));
-        if (res === t.exp) {
-          passed++;
-          log += "<div style='color:#4ade80;'>✅ Test Case " + (idx+1) + ": Passed (Output: " + res + ")</div>";
-        } else {
-          log += "<div style='color:#f87171;'>❌ Test Case " + (idx+1) + ": Failed (Expected: " + t.exp + ", Got: " + res + ")</div>";
+    
+    <!-- Step 2: HackerRank Workspace -->
+    <div class="hr-wrap">
+      <div class="sidebar">
+        <div class="timer" id="timer">59m<br>00s</div>
+        <button class="q-btn active" onclick="loadQ(0)" id="q0">1</button>
+        <button class="q-btn locked" onclick="loadQ(1)" id="q1">🔒</button>
+        <button class="q-btn locked" onclick="loadQ(2)" id="q2">🔒</button>
+      </div>
+      <div class="prob-pane">
+        <div class="cand-bar" id="cand-bar">Candidate: -</div>
+        <h2 id="p-title"></h2>
+        <div id="p-desc"></div>
+        <div class="cheat-pill" id="cheat-status">🟢 Proctoring ON | Tab Switches: 0 | Pastes: 0 | Penalty: 0</div>
+      </div>
+      <div class="code-pane">
+        <div class="topbar">
+          <span>Language: <b>JavaScript (Live Judge)</b></span>
+          <span class="score-badge" id="score-badge">Score: 0 / 100</span>
+        </div>
+        <div class="editor-wrap">
+          <div class="lines" id="line-nums">1</div>
+          <textarea id="editor" spellcheck="false" oninput="updateLines()"></textarea>
+        </div>
+        <div class="console" id="console">Pehle sawal 1 solve karke Submit karein tabhi sawal 2 unlock hoga.</div>
+        <div class="bottombar">
+          <span style="font-size:11.5px; color:#94a3b8;">Auto Anti-Cheat + Lock</span>
+          <div class="btn-group">
+            <button class="btn btn-run" onclick="runTests(false)">Run</button>
+            <button class="btn btn-test" onclick="runTests(false)">Run Tests</button>
+            <button class="btn btn-submit" onclick="runTests(true)">Submit</button>
+            <button class="btn btn-pdf" onclick="downloadPDF()">📄 PDF Report</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Disqualified Overlay -->
+    <div class="disq" id="disq-overlay">
+      <h1>🚫 DISQUALIFIED</h1>
+      <p style="color:#cbd5e1; margin-top:10px;">3 se zyada cheating attempts (Tab switch / Copy-Paste) detect hue hain.</p>
+      <button class="btn btn-pdf" style="margin-top:16px;" onclick="downloadPDF()">📄 Download PDF Report</button>
+    </div>
+    
+    <script>
+      const questions = [
+        {
+          title: "1. Two Sum",
+          desc: "<p>Given an array of integers <code>nums</code> and an integer <code>target</code>, return the indices of the two distinct numbers such that they add up to <code>target</code>.</p><h4>Function Description</h4><p>Complete the function <code>solve(nums, target)</code> in the editor.</p><h4>Constraints</h4><ul><li>2 &le; nums.length &le; 10<sup>4</sup></li><li>-10<sup>9</sup> &le; nums[i], target &le; 10<sup>9</sup></li></ul><h4>Sample Case 0</h4><pre>Input: nums = [2, 7, 11, 15], target = 9\nOutput: [0, 1]</pre><h4>Sample Case 1</h4><pre>Input: nums = [3, 2, 4], target = 6\nOutput: [1, 2]</pre>",
+          starter: "function solve(nums, target) {\n    // Write your code here\n\n}",
+          tests: [
+            { args: [[2,7,11,15], 9], exp: "[0,1]" },
+            { args: [[3,2,4], 6], exp: "[1,2]" },
+            { args: [[3,3], 6], exp: "[0,1]" }
+          ]
+        },
+        {
+          title: "2. Palindrome Check",
+          desc: "<p>Check whether the given string <code>s</code> is a palindrome (ignoring case).</p><h4>Function Description</h4><p>Complete <code>solve(s)</code> to return <code>true</code> or <code>false</code>.</p><h4>Sample Case 0</h4><pre>Input: s = 'RaceCar'\nOutput: true</pre><h4>Sample Case 1</h4><pre>Input: s = 'hello'\nOutput: false</pre>",
+          starter: "function solve(s) {\n    // Write your code here\n\n}",
+          tests: [
+            { args: ["madam"], exp: "true" },
+            { args: ["RaceCar"], exp: "true" },
+            { args: ["hello"], exp: "false" }
+          ]
+        },
+        {
+          title: "3. Fibonacci Modulo",
+          desc: "<p>Return the <code>n</code>-th Fibonacci number modulo <code>1000000007</code>.</p><h4>Function Description</h4><p>Complete <code>solve(n)</code> in the editor.</p><h4>Sample Case 0</h4><pre>Input: n = 5\nOutput: 5</pre><h4>Sample Case 1</h4><pre>Input: n = 7\nOutput: 13</pre>",
+          starter: "function solve(n) {\n    // Write your code here\n\n}",
+          tests: [
+            { args: [5], exp: "5" },
+            { args: [7], exp: "13" },
+            { args: [10], exp: "55" }
+          ]
         }
-      });
-      const allPassed = passed === questions[cur].tests.length;
-      if (isSubmit) {
-        if (allPassed) {
-          solved[cur] = true;
-          rawScore = Math.round((solved.filter(Boolean).length / questions.length) * 100);
-          if (cur === unlockedUpTo && unlockedUpTo < questions.length - 1) {
-            unlockedUpTo++;
-            log += "<div style='color:#38bdf8; margin-top:6px;'><b>🎉 Sawal " + (cur + 1) + " Pass! Sawal " + (unlockedUpTo + 1) + " unlock ho gaya.</b></div>";
-          } else if (solved.filter(Boolean).length === questions.length) {
-            log += "<div style='color:#4ade80; margin-top:6px;'><b>🏆 Sabhi sawal complete! Ab PDF Report download karein.</b></div>";
-            updateScoreUI();
-            refreshSidebar();
-            out.innerHTML = log;
-            setTimeout(downloadPDF, 600);
-            return;
-          }
-          refreshSidebar();
-        } else {
-          log += "<div style='color:#fbbf24; margin-top:6px;'><b>⚠️ Saare test cases pass hone par hi agla sawal unlock hoga!</b></div>";
+      ];
+    
+      let candidate = { name: "", email: "", phone: "", addr: "" };
+      let testStarted = false, timerInterval = null;
+      let cur = 0, unlockedUpTo = 0, solved = [false, false, false];
+      let rawScore = 0, penalty = 0, tabs = 0, pastes = 0, totalViolations = 0;
+    
+      function startTest() {
+        const n = document.getElementById('cand-name').value.trim();
+        const e = document.getElementById('cand-email').value.trim();
+        const p = document.getElementById('cand-phone').value.trim();
+        const a = document.getElementById('cand-addr').value.trim();
+        if (!n || !e || !p || !a) {
+          document.getElementById('reg-err').style.display = 'block';
+          return;
+        }
+        candidate = { name: n, email: e, phone: p, addr: a };
+        document.getElementById('cand-bar').innerHTML = "<b>" + n + "</b> | " + p + " | " + a;
+        document.getElementById('reg-overlay').style.display = 'none';
+        testStarted = true;
+        loadQ(0);
+        let secs = 59 * 60;
+        timerInterval = setInterval(() => {
+          if (secs > 0) secs--;
+          const m = Math.floor(secs / 60), s = secs % 60;
+          document.getElementById('timer').innerHTML = m + "m<br>" + (s < 10 ? "0" : "") + s + "s";
+        }, 1000);
+      }
+    
+      function refreshSidebar() {
+        for (let i = 0; i < questions.length; i++) {
+          const btn = document.getElementById('q' + i);
+          btn.classList.remove('active', 'locked', 'done');
+          if (solved[i]) { btn.classList.add('done'); btn.innerText = '✓'; }
+          else if (i > unlockedUpTo) { btn.classList.add('locked'); btn.innerText = '🔒'; }
+          else { btn.innerText = (i + 1).toString(); }
+          if (i === cur) btn.classList.add('active');
         }
       }
-      updateScoreUI();
-    } catch (e) {
-      log = "<div style='color:#f87171;'>Runtime Error: " + e.message + "</div>";
-    }
-    out.innerHTML = log;
-  }
-
-  function downloadPDF() {
-    const finalS = Math.max(0, rawScore - penalty);
-    const status = totalViolations >= 3 ? "DISQUALIFIED" : (finalS >= 60 ? "PASSED" : "COMPLETED");
-    const win = window.open('', '_blank', 'width=800,height=650');
-    const qRows = questions.map((q, i) => "<tr><td>" + q.title + "</td><td>" + (solved[i] ? "Passed" : "Pending") + "</td></tr>").join('');
-    win.document.write(
-      "<html><head><title>DK AI Studio - Assessment Report</title>" +
-      "<style>body{font-family:Segoe UI,sans-serif;padding:32px;color:#0f172a;} h1{color:#0284c7;border-bottom:2px solid #0284c7;padding-bottom:8px;} table{width:100%;border-collapse:collapse;margin:16px 0;} th,td{border:1px solid #cbd5e1;padding:10px;text-align:left;} th{background:#f1f5f9;} .score-box{background:#f8fafc;border:2px solid #0284c7;padding:16px;border-radius:8px;margin:16px 0;font-size:18px;}</style>" +
-      "</head><body>" +
-      "<h1>DK AI Studio — Live Coding Scorecard</h1>" +
-      "<p><b>Date:</b> " + new Date().toLocaleString() + "</p>" +
-      "<table><tr><th>Candidate Name</th><td>" + candidate.name + "</td></tr>" +
-      "<tr><th>Email</th><td>" + candidate.email + "</td></tr>" +
-      "<tr><th>Phone</th><td>" + candidate.phone + "</td></tr>" +
-      "<tr><th>Address</th><td>" + candidate.addr + "</td></tr></table>" +
-      "<div class='score-box'><b>Final Score: " + finalS + " / 100</b> &nbsp;|&nbsp; Status: <b>" + status + "</b></div>" +
-      "<h3>Question Summary</h3><table><tr><th>Question</th><th>Status</th></tr>" + qRows + "</table>" +
-      "<h3>Proctoring / Anti-Cheat Log</h3>" +
-      "<table><tr><th>Tab Switches</th><td>" + tabs + "</td></tr>" +
-      "<tr><th>Copy-Paste Attempts</th><td>" + pastes + "</td></tr>" +
-      "<tr><th>Cheating Penalty</th><td>-" + penalty + " Marks</td></tr></table>" +
-      "<p style='margin-top:24px;font-size:12px;color:#64748b;'>Generated automatically by DK AI Studio Proctored Assessment System.</p>" +
-      "<script>window.onload=function(){window.print();}<\/script></body></html>"
-    );
-    win.document.close();
-  }
-
-  document.addEventListener("visibilitychange", () => {
-    if (testStarted && document.hidden) {
-      tabs++; penalty += 10; totalViolations++;
-      updateScoreUI();
-    }
-  });
-
-  document.getElementById('editor').addEventListener('paste', (e) => {
-    if (!testStarted) return;
-    e.preventDefault();
-    pastes++; penalty += 15; totalViolations++;
-    updateScoreUI();
-    document.getElementById('console').innerHTML = "<div style='color:#f87171;'>⚠️ Copy-Paste blocked! -15 marks penalty deducted.</div>";
-  });
-</script>
-</body>
-</html>
-"""
-with st.expander("💻 Open Live Coding Test (HackerRank Style + PDF Report)", expanded=False):
-    _hr_ui.html(_hr_html, height=660)
-
+    
+      function loadQ(i) {
+        if (i > unlockedUpTo) {
+          document.getElementById('console').innerHTML = "<div style='color:#fbbf24;'>🔒 Pehle sawal " + (unlockedUpTo + 1) + " ko sahi solve karke Submit karein!</div>";
+          return;
+        }
+        cur = i;
+        refreshSidebar();
+        document.getElementById('p-title').innerText = questions[i].title;
+        document.getElementById('p-desc').innerHTML = questions[i].desc;
+        document.getElementById('editor').value = questions[i].starter;
+        updateLines();
+        document.getElementById('console').innerHTML = "Test Results will appear here...";
+      }
+    
+      function updateLines() {
+        const lines = document.getElementById('editor').value.split('\n').length;
+        document.getElementById('line-nums').innerHTML = Array.from({length: lines}, (_, i) => i + 1).join('<br>');
+      }
+    
+      function updateScoreUI() {
+        const finalS = Math.max(0, rawScore - penalty);
+        document.getElementById('score-badge').innerText = "Score: " + finalS + " / 100";
+        const pill = document.getElementById('cheat-status');
+        pill.innerText = (totalViolations > 0 ? "🚨" : "🟢") + " Tab Switches: " + tabs + " | Pastes: " + pastes + " | Penalty: -" + penalty;
+        if (totalViolations > 0) pill.classList.add('warn');
+        if (totalViolations >= 3) document.getElementById('disq-overlay').style.display = 'flex';
+      }
+    
+      function runTests(isSubmit) {
+        const code = document.getElementById('editor').value;
+        const out = document.getElementById('console');
+        let log = '', passed = 0;
+        try {
+          const fn = new Function(code + "; return solve;")();
+          questions[cur].tests.forEach((t, idx) => {
+            const res = JSON.stringify(fn(...t.args));
+            if (res === t.exp) {
+              passed++;
+              log += "<div style='color:#4ade80;'>✅ Test Case " + (idx+1) + ": Passed (Output: " + res + ")</div>";
+            } else {
+              log += "<div style='color:#f87171;'>❌ Test Case " + (idx+1) + ": Failed (Expected: " + t.exp + ", Got: " + res + ")</div>";
+            }
+          });
+          const allPassed = passed === questions[cur].tests.length;
+          if (isSubmit) {
+            if (allPassed) {
+              solved[cur] = true;
+              rawScore = Math.round((solved.filter(Boolean).length / questions.length) * 100);
+              if (cur === unlockedUpTo && unlockedUpTo < questions.length - 1) {
+                unlockedUpTo++;
+                log += "<div style='color:#38bdf8; margin-top:6px;'><b>🎉 Sawal " + (cur + 1) + " Pass! Sawal " + (unlockedUpTo + 1) + " unlock ho gaya.</b></div>";
+              } else if (solved.filter(Boolean).length === questions.length) {
+                log += "<div style='color:#4ade80; margin-top:6px;'><b>🏆 Sabhi sawal complete! Ab PDF Report download karein.</b></div>";
+                updateScoreUI();
+                refreshSidebar();
+                out.innerHTML = log;
+                setTimeout(downloadPDF, 600);
+                return;
+              }
+              refreshSidebar();
+            } else {
+              log += "<div style='color:#fbbf24; margin-top:6px;'><b>⚠️ Saare test cases pass hone par hi agla sawal unlock hoga!</b></div>";
+            }
+          }
+          updateScoreUI();
+        } catch (e) {
+          log = "<div style='color:#f87171;'>Runtime Error: " + e.message + "</div>";
+        }
+        out.innerHTML = log;
+      }
+    
+      function downloadPDF() {
+        const finalS = Math.max(0, rawScore - penalty);
+        const status = totalViolations >= 3 ? "DISQUALIFIED" : (finalS >= 60 ? "PASSED" : "COMPLETED");
+        const win = window.open('', '_blank', 'width=800,height=650');
+        const qRows = questions.map((q, i) => "<tr><td>" + q.title + "</td><td>" + (solved[i] ? "Passed" : "Pending") + "</td></tr>").join('');
+        win.document.write(
+          "<html><head><title>DK AI Studio - Assessment Report</title>" +
+          "<style>body{font-family:Segoe UI,sans-serif;padding:32px;color:#0f172a;} h1{color:#0284c7;border-bottom:2px solid #0284c7;padding-bottom:8px;} table{width:100%;border-collapse:collapse;margin:16px 0;} th,td{border:1px solid #cbd5e1;padding:10px;text-align:left;} th{background:#f1f5f9;} .score-box{background:#f8fafc;border:2px solid #0284c7;padding:16px;border-radius:8px;margin:16px 0;font-size:18px;}</style>" +
+          "</head><body>" +
+          "<h1>DK AI Studio — Live Coding Scorecard</h1>" +
+          "<p><b>Date:</b> " + new Date().toLocaleString() + "</p>" +
+          "<table><tr><th>Candidate Name</th><td>" + candidate.name + "</td></tr>" +
+          "<tr><th>Email</th><td>" + candidate.email + "</td></tr>" +
+          "<tr><th>Phone</th><td>" + candidate.phone + "</td></tr>" +
+          "<tr><th>Address</th><td>" + candidate.addr + "</td></tr></table>" +
+          "<div class='score-box'><b>Final Score: " + finalS + " / 100</b> &nbsp;|&nbsp; Status: <b>" + status + "</b></div>" +
+          "<h3>Question Summary</h3><table><tr><th>Question</th><th>Status</th></tr>" + qRows + "</table>" +
+          "<h3>Proctoring / Anti-Cheat Log</h3>" +
+          "<table><tr><th>Tab Switches</th><td>" + tabs + "</td></tr>" +
+          "<tr><th>Copy-Paste Attempts</th><td>" + pastes + "</td></tr>" +
+          "<tr><th>Cheating Penalty</th><td>-" + penalty + " Marks</td></tr></table>" +
+          "<p style='margin-top:24px;font-size:12px;color:#64748b;'>Generated automatically by DK AI Studio Proctored Assessment System.</p>" +
+          "<script>window.onload=function(){window.print();}<\/script></body></html>"
+        );
+        win.document.close();
+      }
+    
+      document.addEventListener("visibilitychange", () => {
+        if (testStarted && document.hidden) {
+          tabs++; penalty += 10; totalViolations++;
+          updateScoreUI();
+        }
+      });
+    
+      document.getElementById('editor').addEventListener('paste', (e) => {
+        if (!testStarted) return;
+        e.preventDefault();
+        pastes++; penalty += 15; totalViolations++;
+        updateScoreUI();
+        document.getElementById('console').innerHTML = "<div style='color:#f87171;'>⚠️ Copy-Paste blocked! -15 marks penalty deducted.</div>";
+      });
+    </script>
+    </body>
+    </html>
+    """
+    with st.expander("💻 Open Live Coding Test (HackerRank Style + PDF Report)", expanded=False):
+        _hr_ui.html(_hr_html, height=660)
+    
