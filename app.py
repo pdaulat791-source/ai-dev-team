@@ -393,47 +393,38 @@ elif page == "AI Robot Live Test":
 
 
 
+
 # ==========================================================
 # 💻 HackerRank-Style Live Coding Workspace (Auto Anti-Cheat)
 # ==========================================================
 st.markdown("---")
 import streamlit.components.v1 as _hr_ui
 
-_hr_html = """
-<!DOCTYPE html>
+_hr_html = r"""<!DOCTYPE html>
 <html>
 <head>
+<meta charset="utf-8">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
   body { background: #0e141e; color: #e2e8f0; height: 610px; overflow: hidden; }
   .hr-wrap { display: flex; height: 100%; border: 1px solid #2d3748; border-radius: 10px; overflow: hidden; }
-
-  /* Left Slim Sidebar (Timer + Question Numbers) */
   .sidebar { width: 64px; background: #141c2b; border-right: 1px solid #2d3748; display: flex; flex-direction: column; align-items: center; padding: 12px 4px; gap: 12px; }
   .timer { background: #1e293b; color: #38bdf8; font-size: 11px; font-weight: 700; padding: 6px 4px; border-radius: 6px; text-align: center; width: 54px; }
   .q-btn { width: 38px; height: 38px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #94a3b8; font-weight: 700; cursor: pointer; font-size: 13px; }
   .q-btn.active { background: #0ea5e9; color: #fff; border-color: #38bdf8; }
-
-  /* Middle Problem Statement Pane */
   .prob-pane { width: 38%; background: #f8fafc; color: #1e293b; padding: 20px; overflow-y: auto; border-right: 1px solid #cbd5e1; }
   .prob-pane h2 { font-size: 18px; color: #0f172a; margin-bottom: 10px; }
-  .prob-pane p, .prob-pane li { font-size: 13.5px; line-height: 1.55; margin-bottom: 8px; color: #334155; }
+  .prob-pane p { font-size: 13.5px; line-height: 1.55; margin-bottom: 8px; color: #334155; }
   .prob-pane pre { background: #e2e8f0; padding: 10px; border-radius: 6px; font-size: 12px; overflow-x: auto; margin: 10px 0; color: #0f172a; }
   .cheat-pill { margin-top: 14px; padding: 8px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
   .cheat-pill.warn { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
-
-  /* Right Code Editor Pane */
   .code-pane { flex: 1; display: flex; flex-direction: column; background: #1e1e1e; }
   .topbar { height: 42px; background: #252526; border-bottom: 1px solid #333; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 12.5px; color: #cbd5e1; }
   .score-badge { background: #0f172a; border: 1px solid #38bdf8; color: #38bdf8; padding: 3px 10px; border-radius: 12px; font-weight: 700; }
   .editor-wrap { flex: 1; display: flex; overflow: hidden; }
   .lines { width: 40px; background: #1e1e1e; color: #6e7681; padding: 12px 6px; text-align: right; font-family: Consolas, monospace; font-size: 13px; line-height: 1.5; border-right: 1px solid #2d2d2d; user-select: none; }
   textarea#editor { flex: 1; background: #1e1e1e; color: #d4d4d4; border: none; outline: none; padding: 12px; font-family: Consolas, monospace; font-size: 13px; line-height: 1.5; resize: none; }
-
-  /* Output Console */
   .console { height: 115px; background: #141820; border-top: 1px solid #334155; padding: 10px 14px; font-family: Consolas, monospace; font-size: 12px; overflow-y: auto; color: #e2e8f0; }
-
-  /* Bottom Action Bar */
   .bottombar { height: 50px; background: #1e293b; border-top: 1px solid #334155; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
   .btn-group { display: flex; gap: 10px; }
   .btn { padding: 8px 16px; border-radius: 6px; border: none; font-weight: 600; font-size: 13px; cursor: pointer; }
@@ -444,31 +435,25 @@ _hr_html = """
 </style>
 </head>
 <body>
-
 <div class="hr-wrap">
-  <!-- Left Timer & Question Rail -->
   <div class="sidebar">
-    <div class="timer" id="timer">59m<br>left</div>
+    <div class="timer" id="timer">59m<br>00s</div>
     <button class="q-btn active" onclick="loadQ(0)" id="q0">1</button>
     <button class="q-btn" onclick="loadQ(1)" id="q1">2</button>
     <button class="q-btn" onclick="loadQ(2)" id="q2">3</button>
   </div>
-
-  <!-- Middle Problem Description -->
   <div class="prob-pane">
     <h2 id="p-title"></h2>
     <div id="p-desc"></div>
     <div class="cheat-pill" id="cheat-status">🟢 Proctoring ON | Tab Switches: 0 | Pastes: 0 | Penalty: 0</div>
   </div>
-
-  <!-- Right Code Editor -->
   <div class="code-pane">
     <div class="topbar">
       <span>Language: <b>JavaScript (Live Judge)</b></span>
       <span class="score-badge" id="score-badge">Score: 0 / 100</span>
     </div>
     <div class="editor-wrap">
-      <div class="lines" id="line-nums">1<br>2<br>3<br>4<br>5</div>
+      <div class="lines" id="line-nums">1</div>
       <textarea id="editor" spellcheck="false" oninput="updateLines()"></textarea>
     </div>
     <div class="console" id="console">Test Results will appear here...</div>
@@ -482,12 +467,10 @@ _hr_html = """
     </div>
   </div>
 </div>
-
 <div class="disq" id="disq-overlay">
   <h1>🚫 DISQUALIFIED</h1>
   <p style="color:#cbd5e1; margin-top:10px;">3 se zyada cheating attempts (Tab switch / Copy-Paste) detect hue hain.</p>
 </div>
-
 <script>
   const questions = [
     {
@@ -502,8 +485,8 @@ _hr_html = """
     },
     {
       title: "2. Palindrome Check",
-      desc: "<p>Write a function <code>solve(s)</code> that returns <code>true</code> if string <code>s</code> is a palindrome (case-insensitive), else <code>false</code>.</p><pre>Input: \"RaceCar\"\nOutput: true</pre>",
-      starter: "function solve(s) {\n  // Apna code yahan likho\n  return false;\n}",
+      desc: "<p>Write a function <code>solve(s)</code> that returns <code>true</code> if string <code>s</code> is a palindrome (case-insensitive), else <code>false</code>.</p><pre>Input: 'RaceCar'\nOutput: true</pre>",
+      starter: "function solve(s) {\n  const clean = s.toLowerCase();\n  return clean === clean.split('').reverse().join('');\n}",
       tests: [
         { args: ["madam"], exp: "true" },
         { args: ["RaceCar"], exp: "true" },
@@ -512,7 +495,7 @@ _hr_html = """
     },
     {
       title: "3. Fibonacci Modulo",
-      desc: "<p>Return the <code>n</code>-th Fibonacci number modulo <code>1000000007</code>.</p><pre>fib(1) = 1, fib(2) = 1, fib(n) = (fib(n-1)+fib(n-2)) % mod</pre>",
+      desc: "<p>Return the <code>n</code>-th Fibonacci number modulo <code>1000000007</code>.</p><pre>fib(1) = 1, fib(2) = 1\nfib(5) = 5, fib(7) = 13</pre>",
       starter: "function solve(n) {\n  const mod = 1000000007;\n  let a = 1, b = 1;\n  for (let i = 3; i <= n; i++) {\n    let c = (a + b) % mod;\n    a = b; b = c;\n  }\n  return b;\n}",
       tests: [
         { args: [5], exp: "5" },
@@ -531,6 +514,7 @@ _hr_html = """
     document.getElementById('p-desc').innerHTML = questions[i].desc;
     document.getElementById('editor').value = questions[i].starter;
     updateLines();
+    document.getElementById('console').innerHTML = "Test Results will appear here...";
   }
 
   function updateLines() {
@@ -540,9 +524,9 @@ _hr_html = """
 
   function updateScoreUI() {
     const finalS = Math.max(0, rawScore - penalty);
-    document.getElementById('score-badge').innerText = `Score: ${finalS} / 100`;
+    document.getElementById('score-badge').innerText = "Score: " + finalS + " / 100";
     const pill = document.getElementById('cheat-status');
-    pill.innerText = `${totalViolations > 0 ? '🚨' : '🟢'} Tab Switches: ${tabs} | Pastes: ${pastes} | Penalty: -${penalty}`;
+    pill.innerText = (totalViolations > 0 ? "🚨" : "🟢") + " Tab Switches: " + tabs + " | Pastes: " + pastes + " | Penalty: -" + penalty;
     if (totalViolations > 0) pill.classList.add('warn');
     if (totalViolations >= 3) document.getElementById('disq-overlay').style.display = 'flex';
   }
@@ -557,21 +541,20 @@ _hr_html = """
         const res = JSON.stringify(fn(...t.args));
         if (res === t.exp) {
           passed++;
-          log += `<div style="color:#4ade80;">✅ Test Case ${idx+1}: Passed (Output: ${res})</div>`;
+          log += "<div style='color:#4ade80;'>✅ Test Case " + (idx+1) + ": Passed (Output: " + res + ")</div>";
         } else {
-          log += `<div style="color:#f87171;">❌ Test Case ${idx+1}: Failed (Expected: ${t.exp}, Got: ${res})</div>`;
+          log += "<div style='color:#f87171;'>❌ Test Case " + (idx+1) + ": Failed (Expected: " + t.exp + ", Got: " + res + ")</div>";
         }
       });
       rawScore = Math.round((passed / questions[cur].tests.length) * 100);
-      if (isSubmit) log += `<div style="color:#38bdf8; margin-top:6px;"><b>🚀 Submitted! Final Score: ${Math.max(0, rawScore - penalty)} / 100</b></div>`;
+      if (isSubmit) log += "<div style='color:#38bdf8; margin-top:6px;'><b>🚀 Submitted! Final Score: " + Math.max(0, rawScore - penalty) + " / 100</b></div>";
       updateScoreUI();
     } catch (e) {
-      log = `<div style="color:#f87171;">Runtime Error: ${e.message}</div>`;
+      log = "<div style='color:#f87171;'>Runtime Error: " + e.message + "</div>";
     }
     out.innerHTML = log;
   }
 
-  // Auto Anti-Cheat: Tab Switch
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       tabs++; penalty += 10; totalViolations++;
@@ -579,21 +562,19 @@ _hr_html = """
     }
   });
 
-  // Auto Anti-Cheat: Copy-Paste Block & Penalty
   document.getElementById('editor').addEventListener('paste', (e) => {
     e.preventDefault();
     pastes++; penalty += 15; totalViolations++;
     updateScoreUI();
-    document.getElementById('console').innerHTML = `<div style="color:#f87171;">⚠️ Copy-Paste blocked! -15 marks penalty deducted automatically.</div>`;
+    document.getElementById('console').innerHTML = "<div style='color:#f87171;'>⚠️ Copy-Paste blocked! -15 marks penalty deducted automatically.</div>";
   });
 
-  // 59-minute Live Timer
   let secs = 59 * 60;
   setInterval(() => {
     if (secs > 0) secs--;
     const m = Math.floor(secs / 60);
     const s = secs % 60;
-    document.getElementById('timer').innerHTML = `${m}m<br>${s}s`;
+    document.getElementById('timer').innerHTML = m + "m<br>" + (s < 10 ? "0" : "") + s + "s";
   }, 1000);
 
   loadQ(0);
