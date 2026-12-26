@@ -722,100 +722,74 @@ def render_pro_toolbox():
 
         out = st.session_state.get("runner_last_out")
         if out:
-            st.markdown("### 5-Layer Deep Audit Results")
-            _issues_found = False
-
-            # Layer 1: Runtime
-            if out["rc"] == 0:
-                st.success(f"1. Runtime: PASS (Exit Code 0 | {out['ms']} ms)")
-            else:
-                _issues_found = True
-                st.error(f"1. Runtime: FAIL (Exit Code {out['rc']} | {out['ms']} ms)")
-
-            # Layer 2-4: Deep Static Analysis (Ruff, Mypy, Bandit)
-            _ruff_out, _mypy_out, _bandit_out = "", "", ""
-            with _tf.NamedTemporaryFile("w", suffix=".py", delete=False, encoding="utf-8") as _dtf:
-                _dtf.write(user_code)
-                _dtf_path = _dtf.name
+            import io as _io
+            with _tf.NamedTemporaryFile("w", suffix=".py", delete=False, encoding="utf-8") as _tfp:
+                _tfp.write(user_code)
+                _tf_path = _tfp.name
             try:
-                _r = _sp.run([_sys.executable, "-m", "ruff", "check", "--select=E,F,W,B,I,N", _dtf_path], capture_output=True, text=True)
-                _ruff_out = (_r.stdout + "\n" + _r.stderr).strip()
-                if _r.returncode == 0:
-                    st.success("2. Ruff Deep Lint (E,F,W,B,I,N): PASS (0 issues)")
-                else:
-                    _issues_found = True
-                    st.warning("2. Ruff Deep Lint: Subtle issues found!")
-                    st.code(_ruff_out, language="text")
+                # 1. Auto-fix & format code automatically using ruff
+                _sp.run([_sys.executable, "-m", "ruff", "check", "--fix", "--select=E,F,W,I", _tf_path], capture_output=True, text=True)
+                _sp.run([_sys.executable, "-m", "ruff", "format", _tf_path], capture_output=True, text=True)
+                _fixed_code = _P(_tf_path).read_text(encoding="utf-8")
 
-                _m = _sp.run([_sys.executable, "-m", "mypy", "--ignore-missing-imports", _dtf_path], capture_output=True, text=True)
-                _mypy_out = (_m.stdout + "\n" + _m.stderr).strip()
-                if _m.returncode == 0:
-                    st.success("3. Mypy Type Check: PASS")
-                else:
-                    _issues_found = True
-                    st.warning("3. Mypy Type Check: Type issues found!")
-                    st.code(_mypy_out, language="text")
+                # 2. Single-shot combined check on fixed code
+                _r = _sp.run([_sys.executable, "-m", "ruff", "check", "--select=E,F,W,B,I,N", _tf_path], capture_output=True, text=True)
+                _m = _sp.run([_sys.executable, "-m", "mypy", "--ignore-missing-imports", _tf_path], capture_output=True, text=True)
+                _b = _sp.run([_sys.executable, "-m", "bandit", "-q", _tf_path], capture_output=True, text=True)
+                _run = _sp.run([_sys.executable, _tf_path], input=stdin_data, capture_output=True, text=True, timeout=timeout_sec)
 
-                _b = _sp.run([_sys.executable, "-m", "bandit", "-q", _dtf_path], capture_output=True, text=True)
-                _bandit_out = (_b.stdout + "\n" + _b.stderr).strip()
-                if _b.returncode == 0:
-                    st.success("4. Bandit Security Scan: PASS (0 risks)")
+                _report_lines = [
+                    "=== ONE-SHOT AUDIT & AUTO-FIX SUMMARY ===",
+                    f"Runtime Exit Code : {_run.returncode}",
+                    f"Ruff Lint Status  : {'PASS (0 issues)' if _r.returncode == 0 else 'ISSUES FOUND'}",
+                    f"Mypy Type Status  : {'PASS' if _m.returncode == 0 else 'ISSUES FOUND'}",
+                    f"Bandit Security   : {'PASS (0 risks)' if _b.returncode == 0 else 'RISK FOUND'}",
+                    "",
+                    "--- Program Output (stdout) ---",
+                    (_run.stdout.strip() or "(no stdout)"),
+                ]
+                if _run.stderr.strip():
+                    _report_lines += ["", "--- Runtime Error (stderr) ---", _run.stderr.strip()]
+                if _r.returncode != 0:
+                    _report_lines += ["", "--- Remaining Ruff Notes ---", (_r.stdout + _r.stderr).strip()]
+                if _m.returncode != 0:
+                    _report_lines += ["", "--- Mypy Notes ---", (_m.stdout + _m.stderr).strip()]
+                if _b.returncode != 0:
+                    _report_lines += ["", "--- Bandit Notes ---", (_b.stdout + _b.stderr).strip()]
+
+                _summary_txt = "\n".join(_report_lines) + "\n"
+                st.code(_summary_txt, language="text")
+
+                if _fixed_code.strip() != user_code.strip():
+                    st.success("Code ko auto-fix & format kar diya gaya hai!")
+                elif _run.returncode == 0 and _r.returncode == 0 and _m.returncode == 0 and _b.returncode == 0:
+                    st.success("Sab kuch PASS hai — code bilkul clean hai!")
                 else:
-                    _issues_found = True
-                    st.warning("4. Bandit Security Scan: Potential risk found!")
-                    st.code(_bandit_out, language="text")
-            except Exception as _ae:
-                st.info(f"Static audit note: {_ae}")
+                    st.warning("Auto-fix ke baad bhi kuch manual logic/type issues bache hain — upar summary dekhein.")
+
+                # 3. Pack fixed_code.py + audit_summary.txt + checksums.txt into downloadable ZIP
+                _buf = _io.BytesIO()
+                _fbytes = _fixed_code.encode("utf-8")
+                _sbytes = _summary_txt.encode("utf-8")
+                _chk = (
+                    f"{_hl.sha256(_fbytes).hexdigest()}  fixed_code.py\n"
+                    f"{_hl.sha256(_sbytes).hexdigest()}  audit_summary.txt\n"
+                ).encode("utf-8")
+                with _zf.ZipFile(_buf, "w", _zf.ZIP_DEFLATED) as _zout:
+                    _zout.writestr("fixed_code.py", _fbytes)
+                    _zout.writestr("audit_summary.txt", _sbytes)
+                    _zout.writestr("checksums.txt", _chk)
+                st.download_button(
+                    "Download Fixed Code & Audit (.ZIP)",
+                    data=_buf.getvalue(),
+                    file_name="fixed_code_bundle.zip",
+                    mime="application/zip",
+                    use_container_width=True,
+                )
+            except Exception as _e:
+                st.error(f"Auto-fix/ZIP error: {_e}")
             finally:
-                _P(_dtf_path).unlink(missing_ok=True)
-
-            # === SMART HINDI ERROR & BUG EXPLAINER ===
-            _explanations = []
-            _combined = (out.get("stderr", "") + "\n" + _ruff_out + "\n" + _mypy_out + "\n" + _bandit_out).strip()
-            for _ln in _combined.splitlines():
-                _l = _ln.strip()
-                if "F821" in _l or "NameError" in _l:
-                    _explanations.append(f"• **अज्ञात नाम / Undefined Variable:** `{_l}` — यह नाम या फ़ंक्शन ऊपर कहीं डिफ़ाइन/इम्पोर्ट नहीं हुआ है।")
-                elif "F401" in _l:
-                    _explanations.append(f"• **फ़ालतू Import:** `{_l}` — यह मॉड्यूल इम्पोर्ट तो है पर कोड में इस्तेमाल नहीं हो रहा।")
-                elif "F841" in _l:
-                    _explanations.append(f"• **अनयूज़्ड Variable:** `{_l}` — वेरिएबल बनाया गया है पर कहीं काम में नहीं लिया गया।")
-                elif "SyntaxError" in _l or "E999" in _l:
-                    _explanations.append(f"• **सिंटैक्स की गलती:** `{_l}` — ब्रैकेट, कोलन (`:`) या इंडेंटेशन चेक करें।")
-                elif "IndentationError" in _l:
-                    _explanations.append(f"• **स्पेस / इंडेंटेशन की गलती:** `{_l}` — लाइन के आगे लगे स्पेस बराबर करें।")
-                elif "B1" in _l and "Issue:" in _l:
-                    _explanations.append(f"• **सिक्योरिटी/बग रिस्क:** `{_l}` — यहाँ सुरक्षित कोडिंग पैटर्न इस्तेमाल करें।")
-
-            if "def " in user_code and "(" in user_code:
-                _defs = [ln.split("def ")[1].split("(")[0].strip() for ln in user_code.splitlines() if ln.strip().startswith("def ")]
-                _uncalled = [d for d in _defs if user_code.count(d) <= 1]
-                if _uncalled:
-                    _issues_found = True
-                    _explanations.append(f"• **फ़ंक्शन कॉल नहीं हुआ:** `{', '.join(_uncalled)}` सिर्फ़ बनाया गया है, नीचे चलाया (call) नहीं गया है।")
-
-            if _explanations:
-                st.markdown("#### असली कमी क्या है (सीधे शब्दों में):")
-                for _ex in _explanations:
-                    st.write(_ex)
-            # === END SMART HINDI EXPLAINER ===
-
-            # Layer 5: Final Verdict
-            if _issues_found:
-                st.error("Final Verdict: Code mein suksm error/kami mili hai — upar Hindi details dekhein.")
-            else:
-                st.success("Final Verdict: CLEAN — Runtime, Lint, Types aur Security sab PASS!")
-            # Keep original output/traceback display below
-            if out["rc"] == 0:
-                st.success(f"Code PASS hua | Exit Code: 0 | Time: {out['ms']} ms")
-            else:
-                st.error(f"Code FAIL hua | Exit Code: {out['rc']} | Time: {out['ms']} ms")
-            if out["stdout"]:
-                st.markdown("**Output:**")
-                st.code(out["stdout"], language="text")
-            if out["stderr"]:
-                st.markdown("**Error / Traceback:**")
-                st.code(out["stderr"], language="text")
+                _P(_tf_path).unlink(missing_ok=True)
 
     # --- TAB 2: Quick Checks & Gates (Options 6-10) ---
     with pt2:
